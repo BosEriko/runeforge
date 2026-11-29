@@ -19,10 +19,10 @@ Runeforge does not create challenges itself. Once a week, ChatGPT researches wha
 
 ## Steps for each run
 
-1. **Review history.** Call `list_challenges` and read the titles, categories and skills of recent challenges.
+1. **Review history.** Call `listChallenges` and read the titles, categories and skills of recent challenges.
 2. **Research.** Search the web for in-demand skills this month and pick one topic that is not covered yet.
 3. **Write the challenge.** Fill in every field below.
-4. **Publish.** Call `publish_challenge` with the JSON payload.
+4. **Publish.** Call `publishChallenge` with the JSON payload.
 5. **Handle the response.**
 
 | Response | Meaning | What to do |
@@ -79,13 +79,13 @@ The full field rules and a complete example are in [docs/API.md](docs/API.md).
 
 ## Task prompt
 
-Paste this into the ChatGPT scheduled task. The tool names match the publisher set up in [SETUP.md](SETUP.md).
+Paste this into the Site prompt in [SETUP.md](SETUP.md) step 1, where it says to. The function names match the Site's server functions.
 
 ```text
 You are the weekly challenge writer for Runeforge, a site of weekend-sized software
 engineering challenges based on current job market demand.
 
-1. Call list_challenges with limit 12 and note the titles, categories and skills already used.
+1. Call listChallenges with limit 12 and note the titles, categories and skills already used.
 2. Search the web for software engineering skills that are in demand right now: job
    postings, hiring reports and developer surveys from the last six months. Pick ONE
    topic that one developer can build in a weekend (6–16 hours), that would make a
@@ -100,7 +100,7 @@ engineering challenges based on current job market demand.
      "## Requirements" and "## Deliverables".
    - marketRelevance is Markdown explaining why employers want this now.
    - sources are 2–8 real URLs you actually used, as {"title", "url"} objects.
-4. Call publish_challenge with that JSON.
+4. Call publishChallenge with that JSON.
 5. If the response is 201 or 200, reply with the title, weekId and status.
    If it is 409 because the slug is taken, change the slug and publish again.
    If it is 422, fix the listed issues and publish again.
