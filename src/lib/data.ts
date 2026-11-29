@@ -25,6 +25,7 @@ export function serializeChallenge(doc: DocumentSnapshot): Challenge {
     phases: data.phases ?? [],
     skillFocus: data.skillFocus ?? [],
     marketSignals: data.marketSignals ?? [],
+    repoNames: data.repoNames ?? [],
     publishedAt: toIso(data.publishedAt),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),

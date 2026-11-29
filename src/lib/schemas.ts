@@ -52,6 +52,15 @@ export const challengePayloadSchema = z.strictObject({
     )
     .min(2)
     .max(4),
+  repoNames: z
+    .array(
+      z
+        .string()
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Must be lowercase kebab-case")
+        .max(60),
+    )
+    .min(3)
+    .max(5),
   publishedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString()),
 });
 

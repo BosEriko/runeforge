@@ -37,6 +37,7 @@ export interface Challenge {
   phases: ChallengePhase[];
   skillFocus: SkillFocus[];
   marketSignals: MarketSignal[];
+  repoNames: string[];
   publishedAt: string;
   createdAt: string;
   updatedAt: string;

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
-import { Alert, App, Avatar, Button, Card, Flex, Form, Input, Popconfirm, Typography } from "antd";
+import { Alert, App, AutoComplete, Avatar, Button, Card, Flex, Form, Input, Popconfirm, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
+import { formatDate } from "./challenge-style";
 import { usePalette } from "./theme-provider";
+import { useRecentRepos, type RecentRepo } from "./use-recent-repos";
 
 const { Text, Paragraph, Link } = Typography;
 
@@ -16,20 +18,46 @@ interface SubmissionInput {
   description: string;
 }
 
+function pickDefaultRepo(repos: RecentRepo[], since: string, submitted: Set<string>) {
+  const available = repos.filter((repo) => !submitted.has(repo.fullName.toLowerCase()));
+  return available.find((repo) => repo.createdAt >= since) ?? available[0] ?? null;
+}
+
 function SubmissionForm({
   initial,
   submitLabel,
   onSubmit,
   onCancel,
+  recentRepos,
+  since,
+  submitted,
 }: {
   initial?: SubmissionInput;
   submitLabel: string;
   onSubmit: (input: SubmissionInput) => Promise<ActionResult>;
   onCancel?: () => void;
+  recentRepos?: RecentRepo[] | null;
+  since?: string;
+  submitted?: Set<string>;
 }) {
   const [form] = Form.useForm<SubmissionInput>();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const palette = usePalette();
+  const prefilled = useRef(false);
+
+  useEffect(() => {
+    if (!recentRepos || !since || prefilled.current || form.getFieldValue("repoUrl")) return;
+    prefilled.current = true;
+    const repo = pickDefaultRepo(recentRepos, since, submitted ?? new Set());
+    if (repo) form.setFieldsValue({ repoUrl: repo.url, description: form.getFieldValue("description") || repo.description });
+  }, [recentRepos, since, submitted, form]);
+
+  function chooseRepo(url: string) {
+    const repo = recentRepos?.find((r) => r.url === url);
+    if (!repo) return;
+    form.setFieldsValue({ repoUrl: repo.url, description: repo.description || form.getFieldValue("description") });
+  }
 
   function handleFinish(values: SubmissionInput) {
     setError(null);
@@ -46,9 +74,29 @@ function SubmissionForm({
         name="repoUrl"
         label="GitHub repository"
         rules={[{ required: true, message: "Enter your repository URL" }]}
+        extra={recentRepos && recentRepos.length > 0 ? "Paste any repository URL, or pick one of your recent repositories." : undefined}
         style={{ marginBottom: 12 }}
       >
-        <Input prefix={<GithubOutlined />} placeholder="https://github.com/you/your-repo" autoComplete="off" />
+        <AutoComplete
+          options={(recentRepos ?? []).map((repo) => {
+            const taken = submitted?.has(repo.fullName.toLowerCase()) ?? false;
+            return {
+              value: repo.url,
+              disabled: taken,
+              label: (
+                <Flex justify="space-between" gap={12}>
+                  <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{repo.fullName}</span>
+                  <span style={{ fontSize: 12, color: palette.fgMuted, whiteSpace: "nowrap" }}>
+                    {taken ? "Already submitted" : `Created ${formatDate(repo.createdAt)}`}
+                  </span>
+                </Flex>
+              ),
+            };
+          })}
+          onSelect={chooseRepo}
+        >
+          <Input prefix={<GithubOutlined />} placeholder="https://github.com/you/your-repo" autoComplete="off" />
+        </AutoComplete>
       </Form.Item>
       <Form.Item name="description" label="What did you build? (optional)" style={{ marginBottom: 12 }}>
         <Input.TextArea rows={3} maxLength={500} showCount />
@@ -144,8 +192,18 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   );
 }
 
-export function Submissions({ challengeId, submissions }: { challengeId: string; submissions: Submission[] }) {
+export function Submissions({
+  challengeId,
+  publishedAt,
+  submissions,
+}: {
+  challengeId: string;
+  publishedAt: string;
+  submissions: Submission[];
+}) {
   const { user, loading, signIn } = useAuth();
+  const recentRepos = useRecentRepos(user);
+  const submitted = useMemo(() => new Set(submissions.map((s) => s.repoFullName.toLowerCase())), [submissions]);
   const router = useRouter();
   const { message } = App.useApp();
 
@@ -178,6 +236,9 @@ export function Submissions({ challengeId, submissions }: { challengeId: string;
           {loading ? null : user ? (
             <SubmissionForm
               submitLabel="Submit repository"
+              recentRepos={recentRepos}
+              since={publishedAt}
+              submitted={submitted}
               onSubmit={async (input) => {
                 const result = await createSubmission(await user.getIdToken(), challengeId, input);
                 if (result.ok) {

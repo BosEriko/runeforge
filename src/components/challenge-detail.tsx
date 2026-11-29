@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOutlined,
   CalendarOutlined,
+  PlusOutlined,
   ClockCircleOutlined,
   FieldTimeOutlined,
   FireOutlined,
@@ -232,6 +233,31 @@ export function AboutSidebar({ challenge }: { challenge: Challenge }) {
               <span key={color} style={{ width: 10, height: 10, borderRadius: 2, background: color, outline: `1px solid ${palette.borderMuted}`, outlineOffset: -1 }} />
             ))}
             <span>Core</span>
+          </Flex>
+        </SidebarSection>
+      )}
+
+      {challenge.repoNames.length > 0 && (
+        <SidebarSection title="Suggested repo names">
+          <Flex vertical gap={8}>
+            {challenge.repoNames.map((name) => (
+              <Flex key={name} align="center" justify="space-between" gap={8}>
+                <Text copyable={{ text: name }} style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+                  {name}
+                </Text>
+                <Tooltip title="Open GitHub's new repository form with this name">
+                  <a
+                    href={`https://github.com/new?${new URLSearchParams({ name, description: challenge.summary.slice(0, 300) }).toString()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gh-link"
+                    style={{ fontSize: 12, whiteSpace: "nowrap" }}
+                  >
+                    <PlusOutlined /> Create
+                  </a>
+                </Tooltip>
+              </Flex>
+            ))}
           </Flex>
         </SidebarSection>
       )}

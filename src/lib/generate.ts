@@ -28,6 +28,7 @@ const generatedChallengeSchema = z.object({
   phases: z.array(z.object({ name: z.string(), hours: z.number(), description: z.string() })),
   skillFocus: z.array(z.object({ skill: z.string(), level: z.number().int() })),
   marketSignals: z.array(z.object({ value: z.string(), label: z.string(), sourceUrl: z.string() })),
+  repoNames: z.array(z.string()),
 });
 
 const GUIDELINES = `Runeforge publishes one weekend-sized software engineering challenge per week, chosen from what the job market is asking for right now. Developers build it over a weekend and add it to their GitHub portfolio.
@@ -53,7 +54,8 @@ const FORMAT_RULES = `Fields:
 - sources: 2–8 entries with a title and the full https URL, only pages you actually found during research.
 - phases: 3–6 build phases in order (e.g. "Design & setup", "Core API", "Testing", "Deploy & polish"), each with a short name (under 40 characters), hours, and a one-sentence description. The hours add up to estimatedHours.
 - skillFocus: 3–8 entries, one per main skill, each with a level from 1 (touched lightly) to 5 (the core of the challenge). Use the same skill names as in skills.
-- marketSignals: 2–4 concrete numbers taken from the sources, each with a short value (e.g. "38%", "2.4×", "#3"), a label under 120 characters saying what it measures (e.g. "of backend job postings mention Kafka"), and the sourceUrl it came from. Only use numbers that appear in the sources; never estimate or invent one.`;
+- marketSignals: 2–4 concrete numbers taken from the sources, each with a short value (e.g. "38%", "2.4×", "#3"), a label under 120 characters saying what it measures (e.g. "of backend job postings mention Kafka"), and the sourceUrl it came from. Only use numbers that appear in the sources; never estimate or invent one.
+- repoNames: exactly 5 suggested names for the developer's GitHub repository, lowercase kebab-case, 2–4 words each, under 40 characters. Make them memorable and descriptive of what gets built (e.g. "webhook-relay", "tenant-rate-gate"), not generic ("my-project", "challenge-1").`;
 
 function client() {
   return new Anthropic();
@@ -168,13 +170,13 @@ async function acquire(weekId: string): Promise<boolean> {
   });
 }
 
-export async function generateWeeklyChallenge(weekId: string): Promise<void> {
+export async function generateWeeklyChallenge(weekId: string, publishedAt: Date = new Date()): Promise<void> {
   if (!process.env.ANTHROPIC_API_KEY) return;
   if (!(await acquire(weekId))) return;
 
   const lockRef = adminDb().collection("generations").doc(weekId);
   try {
-    const now = new Date();
+    const now = publishedAt;
     const draft = await research(await recentChallenges(), now.toISOString().slice(0, 10));
     const generated = await structure(draft);
     const payload = challengePayloadSchema.parse({ ...generated, weekId, publishedAt: now.toISOString() });

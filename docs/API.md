@@ -41,6 +41,7 @@ Publishes the challenge for a week. The document ID is the `weekId`, so each wee
 | `phases`          | `{ name, hours, description }[]`   | 3–6 build phases; `name` ≤60 chars, `hours` > 0 and ≤ 16, `description` ≤300 chars |
 | `skillFocus`      | `{ skill, level }[]`               | 3–8 items; `level` is an integer from 1 (light) to 5 (core) |
 | `marketSignals`   | `{ value, label, sourceUrl }[]`    | 2–4 items; `value` ≤20 chars (e.g. `38%`), `label` ≤140 chars, `sourceUrl` an `http(s)` URL |
+| `repoNames`       | string[]                           | 3–5 suggested repository names, lowercase kebab-case, ≤60 chars each |
 | `publishedAt`     | string                             | ISO 8601 datetime with `Z` or offset                      |
 
 Unknown fields are rejected.
@@ -102,6 +103,7 @@ curl -X POST https://your-site.example/api/challenges \
     { "value": "41%", "label": "of backend postings mention event-driven systems", "sourceUrl": "https://example.com/report" },
     { "value": "2×", "label": "growth in webhook-based integrations since 2024", "sourceUrl": "https://example.com/survey" }
   ],
+  "repoNames": ["webhook-relay", "tenant-rate-gate", "hook-courier", "relay-forge", "backoff-bridge"],
   "publishedAt": "2026-11-28T09:00:00Z"
 }
 ```

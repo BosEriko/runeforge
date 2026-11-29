@@ -6,9 +6,9 @@ import { Markdown } from "@/components/markdown";
 import { Submissions } from "@/components/submissions";
 import { getChallengeBySlug, listSubmissions } from "@/lib/data";
 
-async function SubmissionList({ challengeId }: { challengeId: string }) {
+async function SubmissionList({ challengeId, publishedAt }: { challengeId: string; publishedAt: string }) {
   const submissions = await listSubmissions(challengeId);
-  return <Submissions challengeId={challengeId} submissions={submissions} />;
+  return <Submissions challengeId={challengeId} publishedAt={publishedAt} submissions={submissions} />;
 }
 
 async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">, "params">) {
@@ -30,7 +30,7 @@ async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">,
             </WhyNowCard>
             <PhasePlan challenge={challenge} />
             <Suspense fallback={<Skeleton active />}>
-              <SubmissionList challengeId={challenge.weekId} />
+              <SubmissionList challengeId={challenge.weekId} publishedAt={challenge.publishedAt} />
             </Suspense>
           </Flex>
         </Col>

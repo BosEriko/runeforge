@@ -156,3 +156,13 @@ export async function deleteSubmission(idToken: string, id: string): Promise<Act
     });
   });
 }
+
+export async function getGithubUsername(idToken: string): Promise<string | null> {
+  try {
+    const { uid } = await verify(idToken);
+    const user = await adminDb().collection("users").doc(uid).get();
+    return (user.get("githubUsername") as string | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
