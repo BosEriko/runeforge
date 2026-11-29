@@ -38,6 +38,9 @@ Publishes the challenge for a week. The document ID is the `weekId`, so each wee
 | `estimatedHours`  | number                             | > 0 and ≤ 48                                              |
 | `marketRelevance` | string (Markdown)                  | 1–10,000 chars                                            |
 | `sources`         | `{ title: string, url: string }[]` | 1–30 items, `http(s)` URLs                                |
+| `phases`          | `{ name, hours, description }[]`   | 3–6 build phases; `name` ≤60 chars, `hours` > 0 and ≤ 16, `description` ≤300 chars |
+| `skillFocus`      | `{ skill, level }[]`               | 3–8 items; `level` is an integer from 1 (light) to 5 (core) |
+| `marketSignals`   | `{ value, label, sourceUrl }[]`    | 2–4 items; `value` ≤20 chars (e.g. `38%`), `label` ≤140 chars, `sourceUrl` an `http(s)` URL |
 | `publishedAt`     | string                             | ISO 8601 datetime with `Z` or offset                      |
 
 Unknown fields are rejected.
@@ -82,6 +85,22 @@ curl -X POST https://your-site.example/api/challenges \
   "marketRelevance": "Event-driven integrations appear in a growing share of backend job postings...",
   "sources": [
     { "title": "Stripe: Best practices for webhooks", "url": "https://docs.stripe.com/webhooks" }
+  ],
+  "phases": [
+    { "name": "Design & setup", "hours": 2, "description": "Sketch the queue, retry policy and tenant limits." },
+    { "name": "Core relay", "hours": 5, "description": "Receive, verify and enqueue webhooks, then deliver them." },
+    { "name": "Rate limits & retries", "hours": 3, "description": "Add token buckets per tenant and exponential backoff." },
+    { "name": "Load test & docs", "hours": 2, "description": "Measure throughput and write the README." }
+  ],
+  "skillFocus": [
+    { "skill": "Node.js", "level": 4 },
+    { "skill": "Redis", "level": 5 },
+    { "skill": "Queues", "level": 4 },
+    { "skill": "Observability", "level": 2 }
+  ],
+  "marketSignals": [
+    { "value": "41%", "label": "of backend postings mention event-driven systems", "sourceUrl": "https://example.com/report" },
+    { "value": "2×", "label": "growth in webhook-based integrations since 2024", "sourceUrl": "https://example.com/survey" }
   ],
   "publishedAt": "2026-11-28T09:00:00Z"
 }

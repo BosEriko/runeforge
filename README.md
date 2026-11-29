@@ -49,7 +49,7 @@ There is no scheduler. When someone opens the homepage and the current ISO week 
 2. The result is validated with the same rules as the API and saved to `challenges/<weekId>`.
 3. Visitors see a "being forged" notice that refreshes until the challenge appears, usually within a few minutes.
 
-If generation fails, it is retried on a visit at least 15 minutes later. The prompts live in `src/lib/generate.ts`.
+If generation fails, it is retried on a visit at least 15 minutes later, at most 3 attempts per week. After the third failure the week is skipped; delete `generations/<weekId>` in Firestore to allow new attempts. The prompts live in `src/lib/generate.ts`.
 
 ## Manual publishing API
 

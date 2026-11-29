@@ -1,61 +1,94 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
-
-@custom-variant dark (&:where(.dark, .dark *));
-
-:root {
-  --bg: #fafafa;
-  --fg: #18181b;
-  --muted: #71717a;
-  --line: #e4e4e7;
-  --card: #ffffff;
-  --accent: #4f46e5;
-}
-
-.dark {
-  --bg: #09090b;
-  --fg: #e4e4e7;
-  --muted: #a1a1aa;
-  --line: #27272a;
-  --card: #111113;
-  --accent: #a5b4fc;
-}
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-card: var(--card);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-html {
-  color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer components {
-  .card {
-    @apply rounded-xl border border-line bg-card p-4;
-  }
-  .btn-primary {
-    @apply inline-flex items-center rounded-lg bg-fg px-3 py-1.5 text-sm font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50;
-  }
-  .btn-ghost {
-    @apply inline-flex items-center rounded-lg px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-line/60 hover:text-fg;
-  }
-  .input {
-    @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent;
-  }
+.markdown {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ant-color-text);
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown h2 {
+  margin: 2em 0 0.6em;
+  font-size: 1.35em;
+  font-weight: 700;
+  scroll-margin-top: 80px;
+}
+
+.markdown h3 {
+  margin: 1.6em 0 0.5em;
+  font-size: 1.1em;
+  font-weight: 650;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 1em;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+
+.markdown li + li {
+  margin-top: 0.3em;
+}
+
+.markdown a {
+  color: var(--ant-color-link);
+}
+
+.markdown code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  background: var(--ant-color-fill-tertiary);
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ant-color-fill-tertiary);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown blockquote {
+  margin: 0 0 1em;
+  padding-left: 1em;
+  border-left: 3px solid var(--ant-color-primary);
+  color: var(--ant-color-text-secondary);
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+  display: block;
+  overflow-x: auto;
+}
+
+.markdown th,
+.markdown td {
+  padding: 8px 12px;
+  border: 1px solid var(--ant-color-border-secondary);
+  text-align: left;
 }

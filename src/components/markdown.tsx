@@ -3,7 +3,7 @@ import remarkGfm from "remark-gfm";
 
 export function Markdown({ children }: { children: string }) {
   return (
-    <div className="prose prose-zinc max-w-none dark:prose-invert prose-headings:scroll-mt-20 prose-a:text-accent prose-pre:bg-zinc-900">
+    <div className="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

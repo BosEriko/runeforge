@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { Button, Result } from "antd";
 
 export default function NotFound() {
   return (
-    <div className="space-y-3 py-20 text-center">
-      <h1 className="text-2xl font-bold">Not found</h1>
-      <p className="text-muted">That challenge doesn&apos;t exist.</p>
-      <Link href="/" className="text-accent hover:underline">
-        Back to all challenges
-      </Link>
-    </div>
+    <Result
+      status="404"
+      title="Not found"
+      subTitle="That challenge doesn't exist."
+      extra={
+        <Link href="/">
+          <Button type="primary">Back to all challenges</Button>
+        </Link>
+      }
+    />
   );
 }

@@ -1,7 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChallengeMeta, SkillList } from "@/components/challenge-meta";
+import { Card, Col, Flex, Row, Skeleton } from "antd";
+import {
+  ChallengeHero,
+  MarketSignals,
+  PhasePlan,
+  SkillFocusCard,
+  SourcesCard,
+  WhyNowCard,
+} from "@/components/challenge-detail";
 import { Markdown } from "@/components/markdown";
 import { Submissions } from "@/components/submissions";
 import { getChallengeBySlug, listSubmissions } from "@/lib/data";
@@ -16,56 +24,54 @@ async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">,
   const challenge = await getChallengeBySlug(slug);
   if (!challenge) notFound();
 
+  const hasPlan = challenge.phases.length > 0;
+  const hasFocus = challenge.skillFocus.length >= 3;
+
   return (
-    <article className="space-y-10">
-      <header className="space-y-4">
-        <ChallengeMeta challenge={challenge} />
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{challenge.title}</h1>
-        <p className="text-lg text-muted">{challenge.summary}</p>
-        <SkillList skills={challenge.skills} />
-        <a href="#submissions" className="inline-block text-sm font-medium text-accent hover:underline">
-          View community submissions ↓
-        </a>
-      </header>
-
-      <section className="card space-y-2 border-l-4 border-l-accent">
-        <h2 className="font-mono text-xs uppercase tracking-widest text-accent">Why this matters now</h2>
+    <Flex vertical gap={24}>
+      <ChallengeHero challenge={challenge} />
+      <MarketSignals challenge={challenge} />
+      <WhyNowCard>
         <Markdown>{challenge.marketRelevance}</Markdown>
-      </section>
+      </WhyNowCard>
 
-      <Markdown>{challenge.content}</Markdown>
+      {(hasPlan || hasFocus) && (
+        <Row gutter={[24, 24]}>
+          {hasPlan && (
+            <Col xs={24} lg={hasFocus ? 14 : 24}>
+              <PhasePlan challenge={challenge} />
+            </Col>
+          )}
+          {hasFocus && (
+            <Col xs={24} lg={hasPlan ? 10 : 24}>
+              <SkillFocusCard challenge={challenge} />
+            </Col>
+          )}
+        </Row>
+      )}
 
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Research sources</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {challenge.sources.map((source) => (
-            <li key={source.url}>
-              <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                {source.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Card styles={{ body: { padding: "28px 28px 12px" } }}>
+        <Markdown>{challenge.content}</Markdown>
+      </Card>
 
-      <hr className="border-line" />
+      <SourcesCard challenge={challenge} />
 
-      <Suspense fallback={<p className="text-sm text-muted">Loading submissions…</p>}>
+      <Suspense fallback={<Skeleton active />}>
         <SubmissionList challengeId={challenge.weekId} />
       </Suspense>
-    </article>
+    </Flex>
   );
 }
 
 export default function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
   return (
-    <div className="space-y-6">
-      <Link href="/" className="text-sm text-muted hover:text-fg">
+    <Flex vertical gap={16}>
+      <Link href="/" style={{ fontSize: 14 }}>
         ← All challenges
       </Link>
-      <Suspense fallback={<p className="text-muted">Loading challenge…</p>}>
+      <Suspense fallback={<Skeleton active paragraph={{ rows: 10 }} />}>
         <ChallengeDetail params={params} />
       </Suspense>
-    </div>
+    </Flex>
   );
 }

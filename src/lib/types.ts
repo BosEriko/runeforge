@@ -5,6 +5,23 @@ export interface ResearchSource {
   url: string;
 }
 
+export interface ChallengePhase {
+  name: string;
+  hours: number;
+  description: string;
+}
+
+export interface SkillFocus {
+  skill: string;
+  level: number;
+}
+
+export interface MarketSignal {
+  value: string;
+  label: string;
+  sourceUrl: string;
+}
+
 export interface Challenge {
   weekId: string;
   title: string;
@@ -17,6 +34,9 @@ export interface Challenge {
   estimatedHours: number;
   marketRelevance: string;
   sources: ResearchSource[];
+  phases: ChallengePhase[];
+  skillFocus: SkillFocus[];
+  marketSignals: MarketSignal[];
   publishedAt: string;
   createdAt: string;
   updatedAt: string;

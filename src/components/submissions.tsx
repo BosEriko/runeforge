@@ -1,10 +1,19 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
+import { Alert, App, Avatar, Badge, Button, Card, Col, Empty, Flex, Form, Input, Popconfirm, Row, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
+
+const { Title, Text, Paragraph, Link } = Typography;
+
+interface SubmissionInput {
+  repoUrl: string;
+  description: string;
+}
 
 function SubmissionForm({
   initial,
@@ -12,68 +21,52 @@ function SubmissionForm({
   onSubmit,
   onCancel,
 }: {
-  initial?: { repoUrl: string; description: string };
+  initial?: SubmissionInput;
   submitLabel: string;
-  onSubmit: (input: { repoUrl: string; description: string }) => Promise<ActionResult>;
+  onSubmit: (input: SubmissionInput) => Promise<ActionResult>;
   onCancel?: () => void;
 }) {
-  const [repoUrl, setRepoUrl] = useState(initial?.repoUrl ?? "");
-  const [description, setDescription] = useState(initial?.description ?? "");
+  const [form] = Form.useForm<SubmissionInput>();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function handleFinish(values: SubmissionInput) {
     setError(null);
     startTransition(async () => {
-      const result = await onSubmit({ repoUrl, description });
-      if (!result.ok) {
-        setError(result.error);
-      } else if (!initial) {
-        setRepoUrl("");
-        setDescription("");
-      }
+      const result = await onSubmit({ repoUrl: values.repoUrl, description: values.description ?? "" });
+      if (!result.ok) setError(result.error);
+      else if (!initial) form.resetFields();
     });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <input
-        type="url"
-        required
-        placeholder="https://github.com/you/your-repo"
-        value={repoUrl}
-        onChange={(e) => setRepoUrl(e.target.value)}
-        className="input font-mono"
-        aria-label="GitHub repository URL"
-      />
-      <textarea
-        placeholder="What did you build? (optional)"
-        maxLength={500}
-        rows={3}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        className="input"
-        aria-label="Project description"
-      />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      <div className="flex gap-2">
-        <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Saving…" : submitLabel}
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className="btn-ghost">
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
+    <Form form={form} layout="vertical" initialValues={initial} onFinish={handleFinish} requiredMark={false}>
+      <Form.Item
+        name="repoUrl"
+        label="GitHub repository"
+        rules={[{ required: true, message: "Enter your repository URL" }]}
+        style={{ marginBottom: 12 }}
+      >
+        <Input prefix={<GithubOutlined />} placeholder="https://github.com/you/your-repo" autoComplete="off" />
+      </Form.Item>
+      <Form.Item name="description" label="What did you build? (optional)" style={{ marginBottom: 12 }}>
+        <Input.TextArea rows={3} maxLength={500} showCount />
+      </Form.Item>
+      {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 12 }} />}
+      <Flex gap={8}>
+        <Button type="primary" htmlType="submit" loading={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+      </Flex>
+    </Form>
   );
 }
 
 function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwner: boolean }) {
   const { user } = useAuth();
   const router = useRouter();
+  const { message } = App.useApp();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -85,110 +78,136 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   }
 
   function handleDelete() {
-    if (!confirm(`Remove ${submission.repoFullName}?`)) return;
     startTransition(async () => {
       const result = await withToken((token) => deleteSubmission(token, submission.id));
-      if (!result.ok) alert(result.error);
+      if (result.ok) message.success("Submission removed");
+      else message.error(result.error);
     });
   }
 
   if (editing) {
     return (
-      <li className="card">
+      <Card>
         <SubmissionForm
           initial={{ repoUrl: submission.repoUrl, description: submission.description }}
           submitLabel="Save"
           onCancel={() => setEditing(false)}
           onSubmit={async (input) => {
             const result = await withToken((token) => updateSubmission(token, submission.id, input));
-            if (result.ok) setEditing(false);
+            if (result.ok) {
+              setEditing(false);
+              message.success("Submission updated");
+            }
             return result;
           }}
         />
-      </li>
+      </Card>
     );
   }
 
   return (
-    <li className="card flex gap-3">
-      {submission.photoURL ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={submission.photoURL} alt="" className="h-9 w-9 shrink-0 rounded-full" />
-      ) : (
-        <div className="h-9 w-9 shrink-0 rounded-full bg-line" />
-      )}
-      <div className="min-w-0 flex-1 space-y-1">
-        <a
-          href={submission.repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block truncate font-mono text-sm font-medium text-accent hover:underline"
-        >
-          {submission.repoFullName}
-        </a>
-        <a
-          href={`https://github.com/${submission.githubUsername}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-muted hover:underline"
-        >
-          @{submission.githubUsername}
-        </a>
-        {submission.description && <p className="whitespace-pre-line text-sm">{submission.description}</p>}
-        {isOwner && (
-          <div className="flex gap-3 pt-1 text-xs">
-            <button type="button" onClick={() => setEditing(true)} className="text-muted hover:text-fg">
-              Edit
-            </button>
-            <button type="button" onClick={handleDelete} disabled={pending} className="text-muted hover:text-red-500">
-              {pending ? "Removing…" : "Remove"}
-            </button>
-          </div>
-        )}
-      </div>
-    </li>
+    <Card
+      hoverable
+      style={{ height: "100%" }}
+      actions={
+        isOwner
+          ? [
+              <Button key="edit" type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(true)}>
+                Edit
+              </Button>,
+              <Popconfirm
+                key="delete"
+                title={`Remove ${submission.repoFullName}?`}
+                okText="Remove"
+                okButtonProps={{ danger: true }}
+                onConfirm={handleDelete}
+              >
+                <Button type="text" size="small" danger icon={<DeleteOutlined />} loading={pending}>
+                  Remove
+                </Button>
+              </Popconfirm>,
+            ]
+          : undefined
+      }
+    >
+      <Flex gap={12} align="flex-start">
+        <Avatar src={submission.photoURL ?? undefined} icon={<GithubOutlined />} size={44} />
+        <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
+          <Link
+            href={submission.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            strong
+            ellipsis
+            style={{ fontFamily: "var(--font-geist-mono)" }}
+          >
+            {submission.repoFullName}
+          </Link>
+          <Link href={`https://github.com/${submission.githubUsername}`} target="_blank" rel="noopener noreferrer" type="secondary" style={{ fontSize: 13 }}>
+            @{submission.githubUsername}
+          </Link>
+          {submission.description && (
+            <Paragraph style={{ margin: "6px 0 0", whiteSpace: "pre-line" }} ellipsis={{ rows: 4, expandable: "collapsible" }}>
+              {submission.description}
+            </Paragraph>
+          )}
+        </Flex>
+      </Flex>
+    </Card>
   );
 }
 
 export function Submissions({ challengeId, submissions }: { challengeId: string; submissions: Submission[] }) {
   const { user, loading, signIn } = useAuth();
   const router = useRouter();
+  const { message } = App.useApp();
 
   return (
-    <section id="submissions" className="space-y-5">
-      <h2 className="text-xl font-semibold">
-        Community submissions <span className="font-mono text-sm text-muted">({submissions.length})</span>
-      </h2>
+    <section id="submissions" style={{ scrollMarginTop: 80 }}>
+      <Flex vertical gap={16}>
+        <Flex align="center" gap={10}>
+          <TeamOutlined style={{ fontSize: 20, color: "var(--ant-color-primary)" }} />
+          <Title level={3} style={{ margin: 0 }}>
+            Community submissions
+          </Title>
+          <Badge count={submissions.length} showZero color="var(--ant-color-primary)" />
+        </Flex>
 
-      <div className="card">
-        {loading ? null : user ? (
-          <SubmissionForm
-            submitLabel="Submit repository"
-            onSubmit={async (input) => {
-              const result = await createSubmission(await user.getIdToken(), challengeId, input);
-              if (result.ok) router.refresh();
-              return result;
-            }}
-          />
+        <Card>
+          {loading ? null : user ? (
+            <SubmissionForm
+              submitLabel="Submit repository"
+              onSubmit={async (input) => {
+                const result = await createSubmission(await user.getIdToken(), challengeId, input);
+                if (result.ok) {
+                  router.refresh();
+                  message.success("Repository submitted");
+                }
+                return result;
+              }}
+            />
+          ) : (
+            <Flex align="center" justify="space-between" gap={12} wrap>
+              <Text type="secondary">Built something for this challenge? Share your repository.</Text>
+              <Button type="primary" icon={<GithubOutlined />} onClick={() => signIn().catch((err) => message.error(err.message))}>
+                Sign in with GitHub to submit
+              </Button>
+            </Flex>
+          )}
+        </Card>
+
+        {submissions.length === 0 ? (
+          <Empty description="No submissions yet. Be the first." />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">Built something for this challenge? Share your repository.</p>
-            <button type="button" onClick={() => signIn().catch(console.error)} className="btn-primary">
-              Sign in with GitHub to submit
-            </button>
-          </div>
+          <Row gutter={[16, 16]}>
+            {submissions.map((submission) => (
+              <Col key={submission.id} xs={24} md={12}>
+                <SubmissionCard submission={submission} isOwner={user?.uid === submission.uid} />
+              </Col>
+            ))}
+          </Row>
         )}
-      </div>
-
-      {submissions.length === 0 ? (
-        <p className="text-sm text-muted">No submissions yet. Be the first.</p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {submissions.map((submission) => (
-            <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
-          ))}
-        </ul>
-      )}
+      </Flex>
     </section>
   );
 }

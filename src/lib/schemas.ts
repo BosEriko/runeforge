@@ -23,6 +23,35 @@ export const challengePayloadSchema = z.strictObject({
     )
     .min(1)
     .max(30),
+  phases: z
+    .array(
+      z.strictObject({
+        name: z.string().trim().min(1).max(60),
+        hours: z.number().positive().max(16),
+        description: z.string().trim().min(1).max(300),
+      }),
+    )
+    .min(3)
+    .max(6),
+  skillFocus: z
+    .array(
+      z.strictObject({
+        skill: z.string().trim().min(1).max(50),
+        level: z.number().int().min(1).max(5),
+      }),
+    )
+    .min(3)
+    .max(8),
+  marketSignals: z
+    .array(
+      z.strictObject({
+        value: z.string().trim().min(1).max(20),
+        label: z.string().trim().min(1).max(140),
+        sourceUrl: z.url({ protocol: /^https?$/ }),
+      }),
+    )
+    .min(2)
+    .max(4),
   publishedAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString()),
 });
 

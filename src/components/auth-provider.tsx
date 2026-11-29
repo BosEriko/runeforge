@@ -27,10 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function handleSignIn() {
-    if (!isFirebaseConfigured) {
-      alert("Firebase is not configured.");
-      return;
-    }
+    if (!isFirebaseConfigured) throw new Error("Firebase is not configured.");
     const auth = clientAuth();
     const result = await signInWithPopup(auth, new GithubAuthProvider());
     const accessToken = GithubAuthProvider.credentialFromResult(result)?.accessToken;
@@ -39,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const synced = await syncProfile(await result.user.getIdToken(), accessToken);
     if (!synced.ok) {
       await signOut(auth);
-      alert(synced.error);
+      throw new Error(synced.error);
     }
   }
 
