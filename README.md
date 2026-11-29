@@ -1,8 +1,8 @@
 # Runeforge
 
-Software engineering challenges based on current job market demand, three per week: beginner on Monday, intermediate on Wednesday and advanced on Friday (UTC). Each one is researched and written by Claude when someone visits the site; developers sign in with GitHub and share the repositories they build.
+Software engineering challenges based on current job market demand, three per week: beginner on Monday, intermediate on Wednesday and advanced on Friday (UTC). Challenges come from the [Runeforge API](https://runeforge-api.boseriko.chatgpt.site) and are kept in Firestore; developers sign in with GitHub and share the repositories they build.
 
-Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, the Firebase Admin SDK, and the Claude API.
+Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, and the Firebase Admin SDK.
 
 ## Setup
 
@@ -26,7 +26,6 @@ Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, the
 | `FIREBASE_CLIENT_EMAIL`                    | Server only     | From the service account JSON                                |
 | `FIREBASE_PRIVATE_KEY`                     | Server only     | From the service account JSON, `\n` escaped                  |
 | `SCHEDULER_API_KEY`                        | Server only     | Long random string, e.g. `openssl rand -hex 32`              |
-| `ANTHROPIC_API_KEY`                        | Server only     | From the Claude Console; used to generate challenges  |
 
 7. Security rules: the project is `runeforge-boseriko-com` (set in `.firebaserc` and the deploy workflow). Run `npx firebase-tools login:ci` and save the token as the `FIREBASE_LOGIN_TOKEN` GitHub secret. From then on, every push to `main` that changes `firestore.rules`, `firestore.indexes.json` or `firebase.json` deploys them. To deploy manually:
 
@@ -41,16 +40,12 @@ pnpm install
 pnpm dev
 ```
 
-## Challenge generation
+## Challenges
 
-There is no scheduler. Every week has three slots, `<weekId>-mon`, `<weekId>-wed` and `<weekId>-fri` (e.g. `2026-W49-wed`), and each slot opens at 00:00 UTC on its day. When someone opens the homepage:
+Challenges are written by the [Runeforge API](https://runeforge-api.boseriko.chatgpt.site), which publishes three per week at 00:00 UTC (08:00 in Manila): `<weekId>-mon` (beginner), `<weekId>-wed` (intermediate) and `<weekId>-fri` (advanced). It only keeps its 12 newest, so this site copies them into Firestore and keeps them there for good.
 
-1. The site lists the open slots after the latest published challenge, up to the 15 most recent (5 weeks).
-2. If any are missing, the oldest one is generated after the page is sent. Claude (`claude-opus-5-5`, with web search) researches current job market demand and writes a challenge at that slot's difficulty, with every published challenge listed so it doesn't repeat one.
-3. The result is validated with the same rules as the API and saved to `challenges/<slotId>`. Slugs must be unique, so a challenge with the same slug as an existing one is rejected and retried.
-4. Visitors see a "forging" notice that refreshes until the challenge appears. Missed slots are filled one at a time, oldest first, on later visits.
-
-Only one generation runs at a time, tracked in `generations/<slotId>`. A failed slot is retried on a visit at least 15 minutes later, at most 3 attempts per slot. After the third failure the slot is skipped; delete `generations/<slotId>` in Firestore to allow new attempts. The prompts live in `src/lib/generate.ts`.
+1. **Firestore** is the permanent copy. When the homepage is opened and the newest opened slot isn't in Firestore yet, the site fetches `GET /api/challenges` from the Runeforge API and saves every challenge it doesn't have. Stored challenges are never updated or deleted, even after the API drops them. The fetch happens at most once a minute per server instance.
+2. **Next.js** caches the Firestore reads with `unstable_cache` and the `challenges` tag (`src/lib/catalog.ts`). The homepage list is cached per slot, so it refreshes on its own when the next slot opens; challenge pages are cached by ID. A list missing the newest slot isn't cached, so it is retried on the next visit. `POST /api/challenges` clears the tag after publishing.
 
 ## Manual publishing API
 
@@ -60,15 +55,14 @@ Only one generation runs at a time, tracked in `generations/<slotId>`. A failed 
 
 | Collection    | Document ID                         | Written by                                   |
 | ------------- | ----------------------------------- | -------------------------------------------- |
-| `challenges`  | `<weekId>-<day>` (e.g. `2026-W49-wed`) | Generation, or `POST /api/challenges`     |
-| `generations` | `<weekId>-<day>`                    | Generation lock and status                   |
+| `challenges`  | `<weekId>-<day>` (e.g. `2026-W49-wed`) | Sync from the Runeforge API, or `POST /api/challenges` |
 | `users`       | Firebase Auth UID                   | Server action after GitHub sign-in           |
 | `submissions` | `<weekId>-<day>--<owner>--<repo>` (lowercased) | Server actions, after verifying the user's ID token |
 
 ## Security
 
 - Firestore rules allow public reads and deny all client writes. Every write goes through the Admin SDK on the server.
-- Challenges are only created on the server: by generation, or through `POST /api/challenges` with the scheduler API key.
+- Challenges are only created on the server: by the sync from the Runeforge API, or through `POST /api/challenges` with the scheduler API key.
 - Submission edits and deletes verify the Firebase ID token and check that the caller owns the submission.
 - The submission document ID is derived from the challenge and repository, so the same repository can't be submitted twice to one challenge.
 - The GitHub username is read from the GitHub API with the OAuth token from sign-in, not taken from the client.

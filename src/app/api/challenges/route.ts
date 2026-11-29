@@ -1,8 +1,11 @@
+import { revalidateTag } from "next/cache";
 import { checkSchedulerApiKey } from "@/lib/api-auth";
+import { CHALLENGES_TAG } from "@/lib/catalog";
 import { serializeChallenge } from "@/lib/data";
 import { adminDb } from "@/lib/firebase-admin";
 import { ConflictError, publishChallenge } from "@/lib/publish";
 import { challengePayloadSchema } from "@/lib/schemas";
+import { challengePath } from "@/lib/week";
 
 function error(status: number, message: string, extra?: Record<string, unknown>) {
   return Response.json({ error: message, ...extra }, { status });
@@ -59,9 +62,10 @@ export async function POST(request: Request) {
 
   try {
     const { created, challenge } = await publishChallenge(parsed.data);
+    if (created) revalidateTag(CHALLENGES_TAG, "max");
     return Response.json(
       { status: created ? "created" : "unchanged", challenge },
-      { status: created ? 201 : 200, headers: created ? { Location: `/challenges/${challenge.slug}` } : undefined },
+      { status: created ? 201 : 200, headers: created ? { Location: challengePath(challenge) } : undefined },
     );
   } catch (err) {
     if (err instanceof ConflictError) return error(409, err.message);

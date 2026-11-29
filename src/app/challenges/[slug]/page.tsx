@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Col, Flex, Row, Skeleton } from "antd";
 import {
   AboutSidebar,
@@ -11,17 +11,21 @@ import {
   WhyNowCard,
 } from "@/components/challenge-detail";
 import { Submissions } from "@/components/submissions";
-import { getChallengeBySlug, listSubmissions } from "@/lib/data";
+import { getChallenge, getChallengeBySlugLegacy } from "@/lib/catalog";
+import { listSubmissions } from "@/lib/data";
+import { challengePath, parseChallengePath } from "@/lib/week";
 
 async function SubmissionList({ challengeId, publishedAt }: { challengeId: string; publishedAt: string }) {
   const submissions = await listSubmissions(challengeId);
   return <Submissions challengeId={challengeId} publishedAt={publishedAt} submissions={submissions} />;
 }
 
-async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">, "params">) {
-  const { slug } = await params;
-  const challenge = await getChallengeBySlug(slug);
+export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
+  const { slug: segment } = await params;
+  const parsed = parseChallengePath(segment);
+  const challenge = parsed ? await getChallenge(parsed.id) : await getChallengeBySlugLegacy(segment);
   if (!challenge) notFound();
+  if (`/challenges/${segment}` !== challengePath(challenge)) permanentRedirect(challengePath(challenge));
 
   return (
     <Flex vertical gap={24}>
@@ -44,13 +48,5 @@ async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">,
         </Col>
       </Row>
     </Flex>
-  );
-}
-
-export default function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
-  return (
-    <Suspense fallback={<Skeleton active paragraph={{ rows: 10 }} />}>
-      <ChallengeDetail params={params} />
-    </Suspense>
   );
 }

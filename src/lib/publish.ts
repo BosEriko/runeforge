@@ -10,7 +10,7 @@ import { slotId } from "./week";
 export class ConflictError extends Error {
   constructor(
     message: string,
-    readonly reason: "slot" | "slug",
+    readonly reason: "slot",
   ) {
     super(message);
   }
@@ -29,10 +29,6 @@ export async function publishChallenge(payload: ChallengePayload): Promise<{ cre
       throw new ConflictError(`A different challenge is already published for ${id}`, "slot");
     }
 
-    const slugTaken = await tx.get(db.collection("challenges").where("slug", "==", payload.slug).limit(1));
-    if (!slugTaken.empty) {
-      throw new ConflictError(`Slug "${payload.slug}" is already used by ${slugTaken.docs[0].id}`, "slug");
-    }
 
     tx.create(ref, {
       ...payload,

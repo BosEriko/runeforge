@@ -54,8 +54,7 @@ function serializeSubmission(doc: DocumentSnapshot): Submission {
   };
 }
 
-export async function listChallenges(limit = 100): Promise<Challenge[]> {
-  await connection();
+export async function listChallenges(limit = 500): Promise<Challenge[]> {
   const snapshot = await adminDb()
     .collection("challenges")
     .orderBy("publishedAt", "desc")
@@ -64,8 +63,12 @@ export async function listChallenges(limit = 100): Promise<Challenge[]> {
   return snapshot.docs.map(serializeChallenge);
 }
 
+export async function getChallengeById(id: string): Promise<Challenge | null> {
+  const doc = await adminDb().collection("challenges").doc(id).get();
+  return doc.exists ? serializeChallenge(doc) : null;
+}
+
 export async function getChallengeBySlug(slug: string): Promise<Challenge | null> {
-  await connection();
   const snapshot = await adminDb().collection("challenges").where("slug", "==", slug).limit(1).get();
   return snapshot.empty ? null : serializeChallenge(snapshot.docs[0]);
 }

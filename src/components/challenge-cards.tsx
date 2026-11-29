@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarOutlined, ClockCircleOutlined, SyncOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CalendarOutlined, ClockCircleOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Button, Card, Flex, Tag, Tooltip, Typography } from "antd";
 import type { Challenge, ChallengePhase } from "@/lib/types";
-import { DAY_LABEL, type Slot } from "@/lib/week";
-import { AutoRefresh } from "./auto-refresh";
+import { challengePath, DAY_LABEL } from "@/lib/week";
 import { categoryColor, difficultyColor, DIFFICULTY_LABEL, formatDate, PHASE_COLORS } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 
@@ -104,7 +103,7 @@ export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
     >
       <Flex vertical gap={12}>
         <Flex align="center" gap={8} wrap>
-          <Link href={`/challenges/${challenge.slug}`} className="gh-link" style={{ fontSize: 20, fontWeight: 600 }}>
+          <Link href={challengePath(challenge)} className="gh-link" style={{ fontSize: 20, fontWeight: 600 }}>
             {challenge.title}
           </Link>
           <DifficultyLabel difficulty={challenge.difficulty} />
@@ -114,7 +113,7 @@ export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
         <PhaseBar phases={challenge.phases} />
         <Flex align="center" justify="space-between" gap={12} wrap>
           <MetaRow challenge={challenge} />
-          <Link href={`/challenges/${challenge.slug}`}>
+          <Link href={challengePath(challenge)}>
             <Button type="primary">Start challenge</Button>
           </Link>
         </Flex>
@@ -130,7 +129,7 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
       {challenges.map((challenge) => (
         <Flex key={challenge.id} className="box-row" vertical gap={8} style={{ padding: 16 }}>
           <Flex align="center" gap={8} wrap>
-            <Link href={`/challenges/${challenge.slug}`} className="gh-link" style={{ fontSize: 16, fontWeight: 600 }}>
+            <Link href={challengePath(challenge)} className="gh-link" style={{ fontSize: 16, fontWeight: 600 }}>
               {challenge.title}
             </Link>
             <DifficultyLabel difficulty={challenge.difficulty} />
@@ -142,47 +141,6 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
           <MetaRow challenge={challenge} />
         </Flex>
       ))}
-    </div>
-  );
-}
-
-export function PendingChallenge({
-  slot,
-  status,
-  queued,
-}: {
-  slot: Slot;
-  status: "running" | "failed" | "exhausted" | null;
-  queued: number;
-}) {
-  const palette = usePalette();
-  const failed = status === "failed";
-    const tone = failed
-    ? {
-        bg: `color-mix(in srgb, ${palette.attention} 10%, transparent)`,
-        border: `color-mix(in srgb, ${palette.attention} 40%, transparent)`,
-        fg: palette.attention,
-      }
-    : { bg: palette.accentSubtle, border: `color-mix(in srgb, ${palette.accent} 40%, transparent)`, fg: palette.accent };
-
-  const icon = <SyncOutlined spin={!failed} />;
-  const name = `${DAY_LABEL[slot.day]}'s ${DIFFICULTY_LABEL[slot.difficulty].toLowerCase()} challenge (${formatDate(slot.date)})`;
-  const title = failed ? `${name} isn't ready yet.` : `Forging ${name}…`;
-  const rest = queued > 1 ? ` ${queued - 1} more ${queued - 1 === 1 ? "is" : "are"} queued after it.` : "";
-  const body = failed
-    ? `Generating it didn't work this time. It will be tried again in a few minutes.${rest}`
-    : `We're researching what the job market wants right now. It usually takes a few minutes, and this page updates on its own.${rest}`;
-
-  return (
-    <div style={{ padding: "20px 16px", background: tone.bg, border: `1px solid ${tone.border}`, borderRadius: 6 }}>
-      <Flex gap={12} align="flex-start">
-        <span style={{ color: tone.fg, fontSize: 16, lineHeight: "22px" }}>{icon}</span>
-        <Flex vertical gap={2}>
-          <Text strong>{title}</Text>
-          <Text style={{ color: palette.fgMuted }}>{body}</Text>
-        </Flex>
-      </Flex>
-      <AutoRefresh />
     </div>
   );
 }

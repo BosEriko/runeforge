@@ -30,7 +30,7 @@ Publishes the challenge for one slot. Each week has three slots: `mon` (beginner
 | `weekId`          | string                             | ISO week, `YYYY-Www` (e.g. `2026-W49`)                    |
 | `day`             | `mon` \| `wed` \| `fri`             | The slot within the week                                  |
 | `title`           | string                             | 1–200 chars                                               |
-| `slug`            | string                             | lowercase kebab-case, ≤120 chars, unique across challenges |
+| `slug`            | string                             | lowercase kebab-case, ≤120 chars; doesn't need to be unique |
 | `summary`         | string                             | 1–500 chars, shown on the homepage                        |
 | `challenge`       | string (plain text)                | 1–800 chars, the scenario: what to build and why          |
 | `objectives`      | string[]                           | 3–5 learning objectives, ≤140 chars each                  |
@@ -56,7 +56,6 @@ Retries are safe. The server stores a hash of the validated payload.
 
 - Same `weekId` and `day` and identical payload → `200` with `"status": "unchanged"`. Nothing is written.
 - Same `weekId` and `day` and a different payload → `409`.
-- A new slot with a `slug` that is already used → `409`.
 
 ### Example request
 

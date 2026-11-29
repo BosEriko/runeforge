@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarOutlined, ClockCircleOutlined, LeftOutlined, RightOutlined, SyncOutlined, UnorderedListOutlined } from "@ant-design/icons";
+import { CalendarOutlined, LeftOutlined, RightOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
 import type { Challenge } from "@/lib/types";
-import { isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
+import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
 import { ChallengeList } from "./challenge-cards";
 import { difficultyColor, DIFFICULTY_LABEL } from "./challenge-style";
 import { SectionLabel } from "./home-hero";
@@ -37,12 +37,10 @@ const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "long", year: "nu
 function SlotCell({
   slot,
   challenge,
-  pendingIndex,
   future,
 }: {
   slot: Slot;
   challenge?: Challenge;
-  pendingIndex: number;
   future: boolean;
 }) {
   const palette = usePalette();
@@ -52,7 +50,7 @@ function SlotCell({
     return (
       <Tooltip title={challenge.summary}>
         <Link
-          href={`/challenges/${challenge.slug}`}
+          href={challengePath(challenge)}
           className="cal-entry"
           style={{
             display: "block",
@@ -73,22 +71,6 @@ function SlotCell({
   }
 
   const muted = { fontSize: 12, lineHeight: "16px", padding: "4px 6px", borderRadius: 4, color: palette.fgMuted };
-  if (pendingIndex === 0) {
-    return (
-      <span style={{ ...muted, display: "block", color: palette.accent, background: palette.accentSubtle }}>
-        <SyncOutlined spin /> Forging…
-      </span>
-    );
-  }
-  if (pendingIndex > 0) {
-    return (
-      <Tooltip title={`Missed. It will be generated after the ${pendingIndex} before it.`}>
-        <span style={{ ...muted, display: "block", background: palette.neutralMuted }}>
-          <ClockCircleOutlined /> Missed · #{pendingIndex + 1}
-        </span>
-      </Tooltip>
-    );
-  }
   if (future) {
     return (
       <Tooltip title={`Opens ${slot.date.slice(0, 10)} at 00:00 UTC`}>
@@ -101,7 +83,7 @@ function SlotCell({
   return <span style={{ ...muted, display: "block" }}>No challenge</span>;
 }
 
-function ChallengeCalendar({ challenges, pending, today }: { challenges: Challenge[]; pending: string[]; today: string }) {
+function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; today: string }) {
   const palette = usePalette();
   const now = useMemo(() => new Date(today), [today]);
   const byId = useMemo(() => new Map(challenges.map((c) => [c.id, c])), [challenges]);
@@ -206,7 +188,6 @@ function ChallengeCalendar({ challenges, pending, today }: { challenges: Challen
                       <SlotCell
                         slot={slot}
                         challenge={byId.get(slot.id)}
-                        pendingIndex={pending.indexOf(slot.id)}
                         future={slot.date > today}
                       />
                     )}
@@ -221,7 +202,7 @@ function ChallengeCalendar({ challenges, pending, today }: { challenges: Challen
   );
 }
 
-export function ChallengeBrowser({ challenges, pending, today }: { challenges: Challenge[]; pending: string[]; today: string }) {
+export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[]; today: string }) {
   const [view, setView] = useState<"list" | "calendar">("list");
   return (
     <Flex vertical gap={12}>
@@ -239,7 +220,7 @@ export function ChallengeBrowser({ challenges, pending, today }: { challenges: C
       {view === "list" ? (
         <ChallengeList challenges={challenges} />
       ) : (
-        <ChallengeCalendar challenges={challenges} pending={pending} today={today} />
+        <ChallengeCalendar challenges={challenges} today={today} />
       )}
     </Flex>
   );

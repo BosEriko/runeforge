@@ -61,3 +61,16 @@ export function recentSlots(now: Date, count: number): Slot[] {
   }
   return result.reverse();
 }
+
+const CHALLENGE_PATH = /^(\d{4})-w(\d{2})-(mon|wed|fri)(?:--(.+))?$/i;
+
+export function challengePath(challenge: { id: string; slug: string }): string {
+  return `/challenges/${challenge.id.toLowerCase()}--${challenge.slug}`;
+}
+
+export function parseChallengePath(segment: string): { id: string; slug: string | null } | null {
+  const match = CHALLENGE_PATH.exec(segment);
+  if (!match) return null;
+  const [, year, week, day, slug] = match;
+  return { id: `${year}-W${week}-${day.toLowerCase()}`, slug: slug ?? null };
+}
