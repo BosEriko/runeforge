@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
@@ -83,6 +83,14 @@ function SlotCell({
   return <span style={{ ...muted, display: "block", opacity: 0.6 }}>—</span>;
 }
 
+function subscribeToNothing() {
+  return () => {};
+}
+
+function localDateKey() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
 function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; today: string }) {
   const palette = usePalette();
   const terms = useTerms();
@@ -94,7 +102,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
   }, [challenges, today]);
   const current = monthStart(now);
   const [month, setMonth] = useState(current);
-  const todayKey = today.slice(0, 10);
+  const todayKey = useSyncExternalStore(subscribeToNothing, localDateKey, () => today.slice(0, 10));
 
   return (
     <Flex vertical gap={12}>
