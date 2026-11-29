@@ -6,7 +6,7 @@ export default function NotFound() {
     <Result
       status="404"
       title="Not found"
-      subTitle="That challenge doesn't exist."
+      subTitle="That page doesn't exist."
       extra={
         <Link href="/">
           <Button type="primary">Back to all challenges</Button>

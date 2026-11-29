@@ -2,13 +2,14 @@
 
 import { Flex, Typography } from "antd";
 import { SLOT_DAYS } from "@/lib/week";
-import { DIFFICULTY_LABEL } from "./challenge-style";
 import { RuneMark } from "./rune-mark";
 import { usePalette } from "./theme-provider";
+import { useTerms } from "./vocabulary-provider";
 
 const { Text } = Typography;
 
 export function HomeHero() {
+  const terms = useTerms();
   return (
     <div
       style={{
@@ -43,7 +44,7 @@ export function HomeHero() {
                 border: "1px solid rgba(255, 255, 255, 0.28)",
               }}
             >
-              {slot.label} · {DIFFICULTY_LABEL[slot.difficulty]}
+              {slot.label} · {terms.difficulty[slot.difficulty]}
             </span>
           ))}
         </Flex>

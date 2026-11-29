@@ -15,12 +15,14 @@ import { getChallenge, getChallengeBySlugLegacy } from "@/lib/catalog";
 import { listSubmissions } from "@/lib/data";
 import { challengePath, parseChallengePath } from "@/lib/week";
 
-async function SubmissionList({ challengeId }: { challengeId: string }) {
-  return <SubmissionsSection submissions={await listSubmissions(challengeId)} />;
-}
-
 async function SubmitPanel({ challengeId, repoNames }: { challengeId: string; repoNames: string[] }) {
-  return <SubmitCard challengeId={challengeId} repoNames={repoNames} submissions={await listSubmissions(challengeId)} />;
+  const submissions = await listSubmissions(challengeId);
+  return (
+    <>
+      <SubmitCard challengeId={challengeId} repoNames={repoNames} submissions={submissions} />
+      <SubmissionsSection submissions={submissions} />
+    </>
+  );
 }
 
 export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
@@ -41,9 +43,6 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
             <DeliverablesCard challenge={challenge} />
             <PhasePlan challenge={challenge} />
             <WhyNowCard challenge={challenge} />
-            <Suspense fallback={<Skeleton active />}>
-              <SubmissionList challengeId={challenge.id} />
-            </Suspense>
           </Flex>
         </Col>
         <Col xs={{ span: 24, order: 1 }} lg={{ span: 8, order: 2 }}>

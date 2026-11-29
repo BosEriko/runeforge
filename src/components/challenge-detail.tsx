@@ -31,6 +31,7 @@ import { DAY_LABEL } from "@/lib/week";
 import { ColorCard, IconBadge } from "./color-card";
 import { difficultyColor, formatDate, hostname, PHASE_COLORS } from "./challenge-style";
 import { usePalette } from "./theme-provider";
+import { useTerms } from "./vocabulary-provider";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -187,21 +188,20 @@ export function DeliverablesCard({ challenge }: { challenge: Challenge }) {
   if (challenge.deliverables.length === 0) return null;
   return (
     <DetailSection icon={<InboxOutlined />} color={palette.done} title="Deliverables">
-      <Row gutter={[32, 22]}>
+      <Flex vertical gap={22}>
         {challenge.deliverables.map((deliverable, index) => (
-          <Col key={deliverable.title} xs={24} sm={12}>
-            <Item
-              icon={
-                <IconBadge color={palette.done} size={26}>
-                  {index + 1}
-                </IconBadge>
-              }
-              title={deliverable.title}
-              detail={deliverable.detail}
-            />
-          </Col>
+          <Item
+            key={deliverable.title}
+            icon={
+              <IconBadge color={palette.done} size={26}>
+                {index + 1}
+              </IconBadge>
+            }
+            title={deliverable.title}
+            detail={deliverable.detail}
+          />
         ))}
-      </Row>
+      </Flex>
     </DetailSection>
   );
 }
@@ -369,6 +369,7 @@ function SkillLevel({ skill, level }: { skill: string; level: number }) {
 
 export function AboutSidebar({ challenge }: { challenge: Challenge }) {
   const palette = usePalette();
+  const terms = useTerms();
   return (
     <Flex vertical gap={20}>
       <SidebarSection title="About" icon={<InfoCircleOutlined />} color={palette.accent}>
@@ -403,7 +404,7 @@ export function AboutSidebar({ challenge }: { challenge: Challenge }) {
       )}
 
       {challenge.repoNames.length > 0 && (
-        <SidebarSection title="Suggested repo names" icon={<GithubOutlined />} color={palette.success}>
+        <SidebarSection title={terms.repoNames} icon={<GithubOutlined />} color={palette.success}>
           <Flex vertical gap={8}>
             {challenge.repoNames.map((name) => (
               <Flex key={name} align="center" gap={4}>

@@ -192,7 +192,7 @@ export function ThemeProvider({ initialMode, children }: { initialMode: ThemeMod
     >
       <App>
         <ThemeModeContext.Provider value={mode}>
-          <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: VARS.canvas, color: VARS.fg }}>
+          <div className="page-bg" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", color: VARS.fg }}>
             {children}
           </div>
         </ThemeModeContext.Provider>

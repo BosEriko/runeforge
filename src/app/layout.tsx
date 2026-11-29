@@ -4,6 +4,8 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { AppFooter, AppHeader } from "@/components/app-header";
 import { AuthProvider } from "@/components/auth-provider";
 import { ThemeProvider } from "@/components/theme-provider";
+import { VocabularyProvider } from "@/components/vocabulary-provider";
+import { VOCABULARY_COOKIE } from "@/lib/terms";
 import { CONTAINER_WIDTH, THEME_COOKIE, THEME_SCRIPT, type ThemeMode } from "@/lib/theme";
 import "./globals.css";
 
@@ -13,7 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const stored = (await cookies()).get(THEME_COOKIE)?.value;
+  const jar = await cookies();
+  const stored = jar.get(THEME_COOKIE)?.value;
+  const vocabulary = jar.get(VOCABULARY_COOKIE)?.value === "plain" ? "plain" : "magic";
   const mode: ThemeMode | undefined = stored === "dark" || stored === "light" ? stored : undefined;
 
   return (
@@ -24,6 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AntdRegistry>
           <ThemeProvider initialMode={mode ?? "light"}>
+            <VocabularyProvider initial={vocabulary}>
             <AuthProvider>
               <AppHeader />
               <main style={{ flex: 1, width: "100%", maxWidth: CONTAINER_WIDTH, margin: "0 auto", padding: "24px 16px 48px", boxSizing: "border-box" }}>
@@ -31,6 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </main>
               <AppFooter />
             </AuthProvider>
+            </VocabularyProvider>
           </ThemeProvider>
         </AntdRegistry>
       </body>

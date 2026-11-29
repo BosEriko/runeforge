@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { HeartFilled, MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { FontSizeOutlined, HeartFilled, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { Button, Flex, Tooltip } from "antd";
 import { CONTAINER_WIDTH } from "@/lib/theme";
 import { AuthButton } from "./auth-button";
+import { MagicIcon } from "./magic-icons";
 import { RuneMark } from "./rune-mark";
 import { usePalette, useThemeMode } from "./theme-provider";
+import { useVocabulary } from "./vocabulary-provider";
 
 export function AppHeader() {
   const palette = usePalette();
   const { isDark, setMode } = useThemeMode();
+  const { vocabulary, setVocabulary } = useVocabulary();
 
   return (
     <header
@@ -34,6 +37,14 @@ export function AppHeader() {
           <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3 }}>Runeforge</span>
         </Link>
         <Flex align="center" gap={8}>
+          <Tooltip title={vocabulary === "magic" ? "Use plain English" : "Use magic words"}>
+            <Button
+              type="text"
+              aria-label={vocabulary === "magic" ? "Use plain English" : "Use magic words"}
+              icon={vocabulary === "magic" ? <FontSizeOutlined /> : <MagicIcon name="apprentice" size={18} />}
+              onClick={() => setVocabulary(vocabulary === "magic" ? "plain" : "magic")}
+            />
+          </Tooltip>
           <Tooltip title={isDark ? "Light mode" : "Dark mode"}>
             <Button
               type="text"
@@ -69,7 +80,10 @@ export function AppFooter() {
       >
         <Flex align="center" gap={8}>
           <RuneMark size={20} />
-          <span>Runeforge · Three challenges a week</span>
+          <span>Runeforge · Three challenges a week ·</span>
+          <Link href="/dictionary" className="gh-link">
+            Dictionary
+          </Link>
         </Flex>
         <span>
           Made with <HeartFilled aria-label="love" style={{ color: palette.danger }} /> by{" "}

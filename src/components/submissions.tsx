@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
 import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Modal, Popconfirm, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
-import { DetailSection } from "./challenge-detail";
 import { ColorCard } from "./color-card";
 import { formatDate } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 import { useRecentRepos, type RecentRepo } from "./use-recent-repos";
+import { useTerms } from "./vocabulary-provider";
 
-const { Text, Paragraph, Link } = Typography;
+const { Text, Paragraph } = Typography;
 
 interface SubmissionInput {
   repoUrl: string;
@@ -47,6 +48,7 @@ function SubmissionForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const palette = usePalette();
+  const terms = useTerms();
   const prefilled = useRef(false);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ function SubmissionForm({
                   <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{repo.fullName}</span>
                   <span style={{ fontSize: 12, color: palette.fgMuted, whiteSpace: "nowrap" }}>
                     {taken
-                      ? "Already submitted"
+                      ? terms.alreadySubmitted
                       : `${suggestedNames?.some((name) => name.toLowerCase() === repo.name.toLowerCase()) ? "Suggested name · " : ""}Created ${formatDate(repo.createdAt)}`}
                   </span>
                 </Flex>
@@ -103,8 +105,8 @@ function SubmissionForm({
           <Input prefix={<GithubOutlined />} placeholder="https://github.com/you/your-repo" autoComplete="off" />
         </AutoComplete>
       </Form.Item>
-      <Form.Item name="description" label="What did you build? (optional)" style={{ marginBottom: 12 }}>
-        <Input.TextArea rows={3} maxLength={500} showCount />
+      <Form.Item name="description" label={terms.descriptionLabel} style={{ marginBottom: 12 }}>
+        <Input.TextArea rows={3} maxLength={500} showCount placeholder="What did you build?" />
       </Form.Item>
       {error && <Alert type="error" title={error} showIcon style={{ marginBottom: 12 }} />}
       <Flex gap={8}>
@@ -124,6 +126,8 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const palette = usePalette();
+  const terms = useTerms();
+  const repoName = submission.repoFullName.split("/").pop() ?? submission.repoFullName;
 
   async function withToken(fn: (token: string) => Promise<ActionResult>): Promise<ActionResult> {
     if (!user) return { ok: false, error: "Please sign in." };
@@ -135,68 +139,74 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   function handleDelete() {
     startTransition(async () => {
       const result = await withToken((token) => deleteSubmission(token, submission.id));
-      if (result.ok) message.success("Submission removed");
+      if (result.ok) message.success(terms.removedToast);
       else message.error(result.error);
     });
   }
 
-  if (editing) {
-    return (
-      <div className="box-row" style={{ padding: "16px 0" }}>
-        <SubmissionForm
-          initial={{ repoUrl: submission.repoUrl, description: submission.description }}
-          submitLabel="Save"
-          onCancel={() => setEditing(false)}
-          onSubmit={async (input) => {
-            const result = await withToken((token) => updateSubmission(token, submission.id, input));
-            if (result.ok) {
-              setEditing(false);
-              message.success("Submission updated");
-            }
-            return result;
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
-    <Flex className="box-row" gap={14} align="flex-start" style={{ padding: "18px 0" }}>
-      <Avatar src={submission.photoURL ?? undefined} icon={<GithubOutlined />} size={40} />
-      <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
-        <Flex align="baseline" gap={8} wrap>
-          <a href={submission.repoUrl} target="_blank" rel="noopener noreferrer" className="gh-link" style={{ fontWeight: 600, wordBreak: "break-all" }}>
-            {submission.repoFullName}
-          </a>
-          <Link href={`https://github.com/${submission.githubUsername}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: palette.fgMuted }}>
-            @{submission.githubUsername}
-          </Link>
+    <div className="box-row" style={{ padding: "14px 0" }}>
+      <Flex vertical gap={8}>
+        <Flex align="center" gap={12}>
+          <NextLink href={`/u/${submission.githubUsername}`} aria-label={`${submission.githubUsername}'s profile`} style={{ flex: "none" }}>
+            <Avatar src={submission.photoURL ?? `https://github.com/${submission.githubUsername}.png?size=96`} icon={<GithubOutlined />} size={40} />
+          </NextLink>
+          <Flex vertical style={{ minWidth: 0, flex: 1 }}>
+            <a
+              href={submission.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gh-link"
+              title={submission.repoFullName}
+              style={{ fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            >
+              {repoName}
+            </a>
+            <NextLink href={`/u/${submission.githubUsername}`} className="gh-link" style={{ fontSize: 13, color: palette.fgMuted }}>
+              @{submission.githubUsername}
+            </NextLink>
+          </Flex>
+          {isOwner && (
+            <Flex gap={2} style={{ flex: "none" }}>
+              <Button type="text" size="small" icon={<EditOutlined />} aria-label="Edit" onClick={() => setEditing(true)} />
+              <Popconfirm
+                title={`Remove ${submission.repoFullName}?`}
+                okText="Remove"
+                okButtonProps={{ danger: true }}
+                onConfirm={handleDelete}
+              >
+                <Button type="text" size="small" danger icon={<DeleteOutlined />} loading={pending} aria-label="Remove" />
+              </Popconfirm>
+            </Flex>
+          )}
         </Flex>
         {submission.description && (
           <Paragraph
-            style={{ margin: "4px 0 0", fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-line", color: palette.fgMuted }}
-            ellipsis={{ rows: 4, expandable: "collapsible" }}
+            style={{ margin: 0, fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-line", color: palette.fgMuted }}
+            ellipsis={{ rows: 2, expandable: "collapsible" }}
           >
             {submission.description}
           </Paragraph>
         )}
       </Flex>
-      {isOwner && (
-        <Flex gap={4}>
-          <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(true)}>
-            Edit
-          </Button>
-          <Popconfirm
-            title={`Remove ${submission.repoFullName}?`}
-            okText="Remove"
-            okButtonProps={{ danger: true }}
-            onConfirm={handleDelete}
-          >
-            <Button size="small" danger icon={<DeleteOutlined />} loading={pending} aria-label="Remove" />
-          </Popconfirm>
-        </Flex>
-      )}
-    </Flex>
+      <Modal open={editing} title={terms.editTitle} footer={null} onCancel={() => setEditing(false)} destroyOnHidden>
+        <div style={{ paddingTop: 8 }}>
+          <SubmissionForm
+            initial={{ repoUrl: submission.repoUrl, description: submission.description }}
+            submitLabel="Save"
+            onCancel={() => setEditing(false)}
+            onSubmit={async (input) => {
+              const result = await withToken((token) => updateSubmission(token, submission.id, input));
+              if (result.ok) {
+                setEditing(false);
+                message.success(terms.updatedToast);
+              }
+              return result;
+            }}
+          />
+        </div>
+      </Modal>
+    </div>
   );
 }
 
@@ -234,6 +244,7 @@ export function SubmitCard({
   const router = useRouter();
   const { message } = App.useApp();
   const palette = usePalette();
+  const terms = useTerms();
   const [open, setOpen] = useState(false);
 
   function start() {
@@ -246,31 +257,21 @@ export function SubmitCard({
   return (
     <ColorCard
       color={palette.accent}
-      icon={<TeamOutlined />}
-      title={
-        <Flex align="center" gap={10} component="span">
-          <span>Community submissions</span>
-          <CountBadge count={submissions.length} />
-        </Flex>
-      }
+      icon={<GithubOutlined />}
+      title={terms.submitCardTitle}
       padding={20}
     >
       <Flex vertical gap={14}>
-        <Text style={{ fontSize: 14, color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
+        <Text style={{ fontSize: 14, color: palette.fgMuted }}>{terms.submitPrompt}</Text>
         <Button type="primary" block size="large" icon={<GithubOutlined />} loading={loading} onClick={start}>
-          {user ? "Submit repository" : "Sign in with GitHub to submit"}
+          {user ? terms.submitButton : terms.signInToSubmit}
         </Button>
-        {submissions.length > 0 && (
-          <a href="#submissions" className="gh-link" style={{ fontSize: 13, textAlign: "center" }}>
-            See {submissions.length} {submissions.length === 1 ? "submission" : "submissions"}
-          </a>
-        )}
       </Flex>
-      <Modal open={open && Boolean(user)} title="Submit your repository" footer={null} onCancel={() => setOpen(false)} destroyOnHidden>
+      <Modal open={open && Boolean(user)} title={terms.submitModalTitle} footer={null} onCancel={() => setOpen(false)} destroyOnHidden>
         {user && (
           <div style={{ paddingTop: 8 }}>
             <SubmissionForm
-              submitLabel="Submit repository"
+              submitLabel={terms.submitAction}
               recentRepos={recentRepos}
               suggestedNames={repoNames}
               submitted={submitted}
@@ -280,7 +281,7 @@ export function SubmitCard({
                 if (result.ok) {
                   setOpen(false);
                   router.refresh();
-                  message.success("Repository submitted");
+                  message.success(terms.submittedToast);
                 }
                 return result;
               }}
@@ -295,29 +296,29 @@ export function SubmitCard({
 export function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
   const { user } = useAuth();
   const palette = usePalette();
+  const terms = useTerms();
 
   return (
-    <section id="submissions" style={{ scrollMarginTop: 80 }}>
-      <DetailSection
-        icon={<TeamOutlined />}
-        color={palette.accent}
-        title={
-          <Flex align="center" gap={10} component="span">
-            <span>Community submissions</span>
-            <CountBadge count={submissions.length} />
-          </Flex>
-        }
-      >
-        {submissions.length === 0 ? (
-          <div style={{ padding: "16px 0", textAlign: "center", fontSize: 15, color: palette.fgMuted }}>
-            No submissions yet. Be the first.
-          </div>
-        ) : (
-          submissions.map((submission) => (
-            <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
-          ))
-        )}
-      </DetailSection>
-    </section>
+    <ColorCard
+      color={palette.accent}
+      icon={<TeamOutlined />}
+      title={
+        <Flex align="center" gap={10} component="span">
+          <span>{terms.listTitle}</span>
+          <CountBadge count={submissions.length} />
+        </Flex>
+      }
+      padding="6px 20px"
+    >
+      {submissions.length === 0 ? (
+        <div style={{ padding: "14px 0", textAlign: "center", fontSize: 14, color: palette.fgMuted }}>
+          {terms.listEmpty}
+        </div>
+      ) : (
+        submissions.map((submission) => (
+          <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
+        ))
+      )}
+    </ColorCard>
   );
 }

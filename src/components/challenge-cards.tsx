@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightOutlined, ClockCircleOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, CheckOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import { Col, Flex, Row, Tag, Tooltip } from "antd";
 import type { Challenge, ChallengePhase } from "@/lib/types";
 import { challengePath, DAY_LABEL } from "@/lib/week";
-import { categoryColor, difficultyColor, DIFFICULTY_LABEL, formatDate, PHASE_COLORS } from "./challenge-style";
+import { categoryColor, difficultyColor, formatDate, PHASE_COLORS } from "./challenge-style";
 import { ColorCard, tint } from "./color-card";
 import { usePalette } from "./theme-provider";
+import { useTerms } from "./vocabulary-provider";
+import { useSubmittedChallenges } from "./use-submitted-challenges";
 
 export function CategoryDot({ category }: { category: string }) {
   return (
@@ -20,6 +22,7 @@ export function CategoryDot({ category }: { category: string }) {
 
 export function DifficultyLabel({ difficulty }: { difficulty: Challenge["difficulty"] }) {
   const color = difficultyColor(difficulty, usePalette());
+  const label = useTerms().difficulty[difficulty];
   return (
     <span
       style={{
@@ -34,7 +37,7 @@ export function DifficultyLabel({ difficulty }: { difficulty: Challenge["difficu
         borderRadius: 999,
       }}
     >
-      {DIFFICULTY_LABEL[difficulty]}
+      {label}
     </span>
   );
 }
@@ -48,6 +51,42 @@ export function Topics({ skills }: { skills: string[] }) {
         </Tag>
       ))}
     </Flex>
+  );
+}
+
+export function SubmittedCheck() {
+  const palette = usePalette();
+  const terms = useTerms();
+  return (
+    <Tooltip title={terms.stampTooltip}>
+      <span
+        aria-label={terms.stamp}
+        className="stamp"
+        style={{
+          position: "absolute",
+          right: -10,
+          bottom: -12,
+          zIndex: 1,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          padding: "4px 10px",
+          fontSize: 13,
+          fontWeight: 800,
+          letterSpacing: 1.5,
+          textTransform: "uppercase",
+          color: palette.success,
+          background: `color-mix(in srgb, ${palette.success} 12%, ${palette.surface})`,
+          border: `2px solid ${palette.success}`,
+          outline: `1px solid ${palette.success}`,
+          outlineOffset: 2,
+          borderRadius: 6,
+          boxShadow: "var(--gh-shadow)",
+        }}
+      >
+        <CheckOutlined style={{ fontSize: 16 }} /> {terms.stamp}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -69,8 +108,10 @@ export function PhaseBar({ phases, height = 8 }: { phases: ChallengePhase[]; hei
 export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
   const palette = usePalette();
   const color = difficultyColor(challenge.difficulty, palette);
+  const submitted = useSubmittedChallenges().has(challenge.id);
   return (
-    <Link href={challengePath(challenge)} className="featured" style={{ display: "block", color: palette.fg, textDecoration: "none" }}>
+    <Link href={challengePath(challenge)} className="featured" style={{ position: "relative", display: "block", color: palette.fg, textDecoration: "none" }}>
+      {submitted && <SubmittedCheck />}
       <ColorCard color={color} band className="lift" padding="26px 28px">
         <Flex vertical gap={14}>
           <Flex align="center" gap={10} wrap>
@@ -119,18 +160,21 @@ function groupByWeek(challenges: Challenge[]) {
   return [...weeks.entries()];
 }
 
-function ChallengeTile({ challenge }: { challenge: Challenge }) {
+function ChallengeTile({ challenge, submitted }: { challenge: Challenge; submitted: boolean }) {
   const palette = usePalette();
   const color = difficultyColor(challenge.difficulty, palette);
   return (
-    <Link href={challengePath(challenge)} className="list-row" style={{ display: "block", height: "100%", color: palette.fg, textDecoration: "none" }}>
+    <Link href={challengePath(challenge)} className="list-row" style={{ position: "relative", display: "block", height: "100%", color: palette.fg, textDecoration: "none" }}>
+      {submitted && <SubmittedCheck />}
       <ColorCard color={color} band className="lift" padding={18} style={{ height: "100%" }}>
         <Flex vertical gap={10} style={{ height: "100%" }}>
           <Flex align="center" justify="space-between" gap={8}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color }}>
               {DAY_LABEL[challenge.day]}
             </span>
-            <DifficultyLabel difficulty={challenge.difficulty} />
+            <Flex align="center" gap={6}>
+                <DifficultyLabel difficulty={challenge.difficulty} />
+            </Flex>
           </Flex>
           <span className="list-title" style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.35 }}>
             {challenge.title}
@@ -152,6 +196,7 @@ function ChallengeTile({ challenge }: { challenge: Challenge }) {
 
 export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
   const palette = usePalette();
+  const submitted = useSubmittedChallenges();
   return (
     <Flex vertical gap={28}>
       {groupByWeek(challenges).map(([weekId, items]) => (
@@ -163,7 +208,7 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
           <Row gutter={[16, 16]}>
             {items.map((challenge) => (
               <Col key={challenge.id} xs={24} sm={12} lg={8}>
-                <ChallengeTile challenge={challenge} />
+                <ChallengeTile challenge={challenge} submitted={submitted.has(challenge.id)} />
               </Col>
             ))}
           </Row>

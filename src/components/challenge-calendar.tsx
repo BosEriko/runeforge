@@ -7,7 +7,8 @@ import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
 import type { Challenge } from "@/lib/types";
 import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
 import { ChallengeList } from "./challenge-cards";
-import { difficultyColor, DIFFICULTY_LABEL } from "./challenge-style";
+import { difficultyColor } from "./challenge-style";
+import { useTerms } from "./vocabulary-provider";
 import { SectionLabel } from "./home-hero";
 import { ColorCard, tint } from "./color-card";
 import { usePalette } from "./theme-provider";
@@ -84,6 +85,7 @@ function SlotCell({
 
 function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; today: string }) {
   const palette = usePalette();
+  const terms = useTerms();
   const now = useMemo(() => new Date(today), [today]);
   const byId = useMemo(() => new Map(challenges.map((c) => [c.id, c])), [challenges]);
   const earliest = useMemo(() => {
@@ -123,7 +125,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
             <Flex key={slot.day} align="center" gap={6}>
               <span style={{ width: 10, height: 10, borderRadius: 3, background: difficultyColor(slot.difficulty, palette) }} />
               <span>
-                {slot.label.slice(0, 3)} · {DIFFICULTY_LABEL[slot.difficulty]}
+                {slot.label.slice(0, 3)} · {terms.difficulty[slot.difficulty]}
               </span>
             </Flex>
           ))}

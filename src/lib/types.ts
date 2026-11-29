@@ -69,6 +69,33 @@ export interface UserProfile {
   photoURL: string | null;
 }
 
+export interface GitHubProfile {
+  login: string;
+  name: string | null;
+  avatarUrl: string;
+  htmlUrl: string;
+  bio: string | null;
+  company: string | null;
+  location: string | null;
+  blog: string | null;
+  twitter: string | null;
+  publicRepos: number;
+  followers: number;
+  following: number;
+  createdAt: string;
+}
+
+export interface ContributionDay {
+  date: string;
+  level: number;
+  count: number;
+}
+
+export interface ContributionCalendar {
+  total: number;
+  days: ContributionDay[];
+}
+
 export interface Submission {
   id: string;
   challengeId: string;

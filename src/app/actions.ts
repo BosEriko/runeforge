@@ -107,7 +107,7 @@ export async function createSubmission(idToken: string, challengeId: string, inp
         });
     } catch (err) {
       if ((err as { code?: number }).code === 6) {
-        throw new UserError("This repository has already been submitted for this challenge.");
+        throw new UserError("This repository has already been shared for this challenge.");
       }
       throw err;
     }
@@ -123,8 +123,8 @@ export async function updateSubmission(idToken: string, id: string, input: unkno
 
     await db.runTransaction(async (tx) => {
       const current = await tx.get(ref);
-      if (!current.exists) throw new UserError("Submission not found.");
-      if (current.get("uid") !== uid) throw new UserError("You can only edit your own submissions.");
+      if (!current.exists) throw new UserError("That entry no longer exists.");
+      if (current.get("uid") !== uid) throw new UserError("You can only edit repositories you shared.");
 
       const nextId = submissionId(current.get("challengeId"), fields.repoFullName);
       if (nextId === id) {
@@ -134,7 +134,7 @@ export async function updateSubmission(idToken: string, id: string, input: unkno
 
       const nextRef = db.collection("submissions").doc(nextId);
       if ((await tx.get(nextRef)).exists) {
-        throw new UserError("This repository has already been submitted for this challenge.");
+        throw new UserError("This repository has already been shared for this challenge.");
       }
       tx.create(nextRef, { ...current.data(), ...fields, updatedAt: FieldValue.serverTimestamp() });
       tx.delete(ref);
@@ -151,7 +151,7 @@ export async function deleteSubmission(idToken: string, id: string): Promise<Act
     await db.runTransaction(async (tx) => {
       const current = await tx.get(ref);
       if (!current.exists) return;
-      if (current.get("uid") !== uid) throw new UserError("You can only remove your own submissions.");
+      if (current.get("uid") !== uid) throw new UserError("You can only remove repositories you shared.");
       tx.delete(ref);
     });
   });
@@ -164,5 +164,15 @@ export async function getGithubUsername(idToken: string): Promise<string | null>
     return (user.get("githubUsername") as string | undefined) ?? null;
   } catch {
     return null;
+  }
+}
+
+export async function listSubmittedChallengeIds(idToken: string): Promise<string[]> {
+  try {
+    const { uid } = await verify(idToken);
+    const snapshot = await adminDb().collection("submissions").where("uid", "==", uid).select("challengeId").get();
+    return [...new Set(snapshot.docs.map((doc) => doc.get("challengeId") as string))];
+  } catch {
+    return [];
   }
 }

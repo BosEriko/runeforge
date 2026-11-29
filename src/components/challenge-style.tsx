@@ -23,12 +23,6 @@ export function difficultyColor(difficulty: Difficulty, palette: Palette): strin
   return { beginner: palette.success, intermediate: palette.attention, advanced: palette.danger }[difficulty];
 }
 
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-};
-
 export const PHASE_COLORS = ["#3178c6", "#8250df", "#3fb950", "#f1a10d", "#db61a2", "#00add8"];
 
 export function formatDate(iso: string) {

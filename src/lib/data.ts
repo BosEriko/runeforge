@@ -3,7 +3,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
-import type { Challenge, Submission } from "./types";
+import type { Challenge, Submission, UserProfile } from "./types";
 
 function toIso(value: Timestamp | undefined): string {
   return value ? value.toDate().toISOString() : new Date(0).toISOString();
@@ -81,3 +81,24 @@ export const listSubmissions = cache(async (challengeId: string): Promise<Submis
     .map(serializeSubmission)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 });
+
+export async function getUserByUsername(username: string): Promise<UserProfile | null> {
+  const snapshot = await adminDb().collection("users").where("githubUsername", "==", username).limit(1).get();
+  if (snapshot.empty) return null;
+  const data = snapshot.docs[0].data();
+  return {
+    uid: data.uid,
+    githubId: data.githubId,
+    githubUsername: data.githubUsername,
+    displayName: data.displayName ?? null,
+    photoURL: data.photoURL ?? null,
+  };
+}
+
+export async function listUserSubmissions(uid: string): Promise<Submission[]> {
+  await connection();
+  const snapshot = await adminDb().collection("submissions").where("uid", "==", uid).get();
+  return snapshot.docs
+    .map(serializeSubmission)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
