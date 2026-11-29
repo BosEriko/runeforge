@@ -1,8 +1,8 @@
 # Runeforge
 
-Weekend-sized software engineering challenges based on current job market demand. An external scheduler publishes one challenge per week; developers sign in with GitHub and share the repositories they build.
+Weekend-sized software engineering challenges based on current job market demand. Each week's challenge is researched and written by Claude the first time someone visits the site that week; developers sign in with GitHub and share the repositories they build.
 
-Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, and the Firebase Admin SDK.
+Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, the Firebase Admin SDK, and the Claude API.
 
 ## Setup
 
@@ -26,6 +26,7 @@ Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, and
 | `FIREBASE_CLIENT_EMAIL`                    | Server only     | From the service account JSON                                |
 | `FIREBASE_PRIVATE_KEY`                     | Server only     | From the service account JSON, `\n` escaped                  |
 | `SCHEDULER_API_KEY`                        | Server only     | Long random string, e.g. `openssl rand -hex 32`              |
+| `ANTHROPIC_API_KEY`                        | Server only     | From the Claude Console; used to generate weekly challenges  |
 
 7. Security rules: the project is `runeforge-boseriko-com` (set in `.firebaserc` and the deploy workflow). Run `npx firebase-tools login:ci` and save the token as the `FIREBASE_LOGIN_TOKEN` GitHub secret. From then on, every push to `main` that changes `firestore.rules`, `firestore.indexes.json` or `firebase.json` deploys them. To deploy manually:
 
@@ -40,26 +41,34 @@ pnpm install
 pnpm dev
 ```
 
-## Scheduler API
+## Weekly challenges
 
-See [docs/API.md](docs/API.md) for the `POST /api/challenges` and `GET /api/challenges` contract.
+There is no scheduler. When someone opens the homepage and the current ISO week (e.g. `2026-W49`) has no challenge:
 
-- [SCHEDULE.md](SCHEDULE.md): what the weekly ChatGPT run does, and the task prompt.
-- [SETUP.md](SETUP.md): how to connect ChatGPT to the API through a ChatGPT Site.
+1. The first request takes a lock in `generations/<weekId>` and, after sending the page, asks Claude (`claude-opus-5-5`, with web search) to research current job market demand and write the challenge.
+2. The result is validated with the same rules as the API and saved to `challenges/<weekId>`.
+3. Visitors see a "being forged" notice that refreshes until the challenge appears, usually within a few minutes.
+
+If generation fails, it is retried on a visit at least 15 minutes later. The prompts live in `src/lib/generate.ts`.
+
+## Manual publishing API
+
+`POST /api/challenges` and `GET /api/challenges` still accept challenges directly with the `SCHEDULER_API_KEY`. See [docs/API.md](docs/API.md).
 
 ## Data model
 
 | Collection    | Document ID                         | Written by                                   |
 | ------------- | ----------------------------------- | -------------------------------------------- |
-| `challenges`  | `weekId` (e.g. `2026-W49`)          | `POST /api/challenges`                       |
+| `challenges`  | `weekId` (e.g. `2026-W49`)          | Weekly generation, or `POST /api/challenges` |
+| `generations` | `weekId`                            | Weekly generation lock and status            |
 | `users`       | Firebase Auth UID                   | Server action after GitHub sign-in           |
 | `submissions` | `<weekId>--<owner>--<repo>` (lowercased) | Server actions, after verifying the user's ID token |
 
 ## Security
 
 - Firestore rules allow public reads and deny all client writes. Every write goes through the Admin SDK on the server.
-- `POST /api/challenges` is the only way to create challenges and requires the scheduler API key.
+- Challenges are only created on the server: by weekly generation, or through `POST /api/challenges` with the scheduler API key.
 - Submission edits and deletes verify the Firebase ID token and check that the caller owns the submission.
 - The submission document ID is derived from the challenge and repository, so the same repository can't be submitted twice to one challenge.
 - The GitHub username is read from the GitHub API with the OAuth token from sign-in, not taken from the client.
-- The scheduler key and Admin credentials are only read on the server and are never sent to the browser.
+- The scheduler key, Anthropic API key and Admin credentials are only read on the server and are never sent to the browser.

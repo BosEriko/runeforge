@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { checkSchedulerApiKey } from "@/lib/api-auth";
 import { serializeChallenge } from "@/lib/data";
 import { adminDb } from "@/lib/firebase-admin";
+import { ConflictError, publishChallenge } from "@/lib/publish";
 import { challengePayloadSchema } from "@/lib/schemas";
 
 function error(status: number, message: string, extra?: Record<string, unknown>) {
@@ -40,8 +39,6 @@ export async function GET(request: Request) {
   }
 }
 
-class ConflictError extends Error {}
-
 export async function POST(request: Request) {
   const denied = authorize(request);
   if (denied) return denied;
@@ -60,38 +57,11 @@ export async function POST(request: Request) {
     });
   }
 
-  const payload = parsed.data;
-  const payloadHash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
-  const db = adminDb();
-  const ref = db.collection("challenges").doc(payload.weekId);
-
   try {
-    const created = await db.runTransaction(async (tx) => {
-      const existing = await tx.get(ref);
-      if (existing.exists) {
-        if (existing.get("payloadHash") === payloadHash) return false;
-        throw new ConflictError(`A different challenge is already published for ${payload.weekId}`);
-      }
-
-      const slugTaken = await tx.get(db.collection("challenges").where("slug", "==", payload.slug).limit(1));
-      if (!slugTaken.empty) {
-        throw new ConflictError(`Slug "${payload.slug}" is already used by ${slugTaken.docs[0].id}`);
-      }
-
-      tx.create(ref, {
-        ...payload,
-        publishedAt: Timestamp.fromDate(new Date(payload.publishedAt)),
-        payloadHash,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      return true;
-    });
-
-    const challenge = serializeChallenge(await ref.get());
+    const { created, challenge } = await publishChallenge(parsed.data);
     return Response.json(
       { status: created ? "created" : "unchanged", challenge },
-      { status: created ? 201 : 200, headers: created ? { Location: `/challenges/${payload.slug}` } : undefined },
+      { status: created ? 201 : 200, headers: created ? { Location: `/challenges/${challenge.slug}` } : undefined },
     );
   } catch (err) {
     if (err instanceof ConflictError) return error(409, err.message);
