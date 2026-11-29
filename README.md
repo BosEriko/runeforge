@@ -58,6 +58,10 @@ Challenges are written by the [Runeforge API](https://runeforge-api.boseriko.cha
 | `challenges`  | `<weekId>-<day>` (e.g. `2026-W49-wed`) | Sync from the Runeforge API, or `POST /api/challenges` |
 | `users`       | Firebase Auth UID                   | Server action after GitHub sign-in           |
 | `submissions` | `<weekId>-<day>--<owner>--<repo>` (lowercased) | Server actions, after verifying the user's ID token |
+| `sparks` | `<submissionId>--<uid>` | Server actions; keeps `sparkCount` on the submission in sync |
+| `follows` | `<followerUid>--<followeeUid>` | Server actions |
+| `comments` | auto ID | Server actions; keeps `commentCount` on the submission in sync, hidden after 3 reports |
+| `reports` | `<commentId>--<uid>` | Server actions |
 
 ## Security
 

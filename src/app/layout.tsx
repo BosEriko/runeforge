@@ -10,6 +10,9 @@ import { CONTAINER_WIDTH, THEME_COOKIE, THEME_SCRIPT, type ThemeMode } from "@/l
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://runeforge.boseriko.com",
+  ),
   title: { default: "Runeforge — Weekly engineering challenges", template: "%s · Runeforge" },
   description: "Weekend-sized software engineering challenges based on current job market demand.",
 };
@@ -17,7 +20,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const jar = await cookies();
   const stored = jar.get(THEME_COOKIE)?.value;
-  const vocabulary = jar.get(VOCABULARY_COOKIE)?.value === "plain" ? "plain" : "magic";
+  const vocabulary = jar.get(VOCABULARY_COOKIE)?.value === "magic" ? "magic" : "plain";
   const mode: ThemeMode | undefined = stored === "dark" || stored === "light" ? stored : undefined;
 
   return (

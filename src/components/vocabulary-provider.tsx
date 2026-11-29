@@ -10,8 +10,8 @@ interface VocabularyState {
 }
 
 const VocabularyContext = createContext<VocabularyState>({
-  vocabulary: "magic",
-  terms: TERMS.magic,
+  vocabulary: "plain",
+  terms: TERMS.plain,
   setVocabulary: () => {},
 });
 

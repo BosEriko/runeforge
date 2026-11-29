@@ -106,8 +106,38 @@ export interface Submission {
   repoUrl: string;
   repoFullName: string;
   description: string;
+  sparkCount: number;
+  commentCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Comment {
+  id: string;
+  submissionId: string;
+  challengeId: string;
+  uid: string;
+  githubUsername: string;
+  photoURL: string | null;
+  body: string;
+  createdAt: string;
+}
+
+export interface ChallengeRef {
+  id: string;
+  slug: string;
+  title: string;
+  difficulty: Difficulty;
+}
+
+export interface FeedItem {
+  submission: Submission;
+  challenge: ChallengeRef;
+}
+
+export interface Participants {
+  count: number;
+  people: { githubUsername: string; photoURL: string | null }[];
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };

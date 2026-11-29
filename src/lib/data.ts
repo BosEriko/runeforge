@@ -3,7 +3,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
-import type { Challenge, Submission, UserProfile } from "./types";
+import type { Challenge, Comment, Submission, UserProfile } from "./types";
 
 function toIso(value: Timestamp | undefined): string {
   return value ? value.toDate().toISOString() : new Date(0).toISOString();
@@ -38,7 +38,7 @@ export function serializeChallenge(doc: DocumentSnapshot): Challenge {
   };
 }
 
-function serializeSubmission(doc: DocumentSnapshot): Submission {
+export function serializeSubmission(doc: DocumentSnapshot): Submission {
   const data = doc.data()!;
   return {
     id: doc.id,
@@ -50,6 +50,8 @@ function serializeSubmission(doc: DocumentSnapshot): Submission {
     repoUrl: data.repoUrl,
     repoFullName: data.repoFullName,
     description: data.description ?? "",
+    sparkCount: data.sparkCount ?? 0,
+    commentCount: data.commentCount ?? 0,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -101,4 +103,41 @@ export async function listUserSubmissions(uid: string): Promise<Submission[]> {
   return snapshot.docs
     .map(serializeSubmission)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export const listRecentSubmissions = cache(async (limit = 500): Promise<Submission[]> => {
+  await connection();
+  const snapshot = await adminDb().collection("submissions").orderBy("createdAt", "desc").limit(limit).get();
+  return snapshot.docs.map(serializeSubmission);
+});
+
+export async function listComments(challengeId: string): Promise<Comment[]> {
+  await connection();
+  const snapshot = await adminDb().collection("comments").where("challengeId", "==", challengeId).get();
+  return snapshot.docs
+    .filter((doc) => !doc.get("hidden"))
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        submissionId: data.submissionId,
+        challengeId: data.challengeId,
+        uid: data.uid,
+        githubUsername: data.githubUsername,
+        photoURL: data.photoURL ?? null,
+        body: data.body,
+        createdAt: toIso(data.createdAt),
+      };
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function countFollows(uid: string): Promise<{ followers: number; following: number }> {
+  await connection();
+  const follows = adminDb().collection("follows");
+  const [followers, following] = await Promise.all([
+    follows.where("followeeUid", "==", uid).count().get(),
+    follows.where("followerUid", "==", uid).count().get(),
+  ]);
+  return { followers: followers.data().count, following: following.data().count };
 }

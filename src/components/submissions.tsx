@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
-import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Modal, Popconfirm, Typography } from "antd";
+import { CommentOutlined, DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
+import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Modal, Popconfirm, Segmented, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
-import type { ActionResult, Submission } from "@/lib/types";
+import type { ActionResult, Comment, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
 import { ColorCard } from "./color-card";
+import { CommentThread } from "./comments";
+import { ShareButtons, SparkButton, useMySparks } from "./social";
 import { formatDate } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 import { useRecentRepos, type RecentRepo } from "./use-recent-repos";
@@ -119,7 +121,18 @@ function SubmissionForm({
   );
 }
 
-function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwner: boolean }) {
+function SubmissionCard({
+  submission,
+  isOwner,
+  sparked,
+  comments,
+}: {
+  submission: Submission;
+  isOwner: boolean;
+  sparked: boolean;
+  comments: Comment[];
+}) {
+  const [showComments, setShowComments] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
   const { message } = App.useApp();
@@ -148,7 +161,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
     <div className="box-row" style={{ padding: "14px 0" }}>
       <Flex vertical gap={8}>
         <Flex align="center" gap={12}>
-          <NextLink href={`/u/${submission.githubUsername}`} aria-label={`${submission.githubUsername}'s profile`} style={{ flex: "none" }}>
+          <NextLink href={`/users/${submission.githubUsername}`} aria-label={`${submission.githubUsername}'s profile`} style={{ flex: "none" }}>
             <Avatar src={submission.photoURL ?? `https://github.com/${submission.githubUsername}.png?size=96`} icon={<GithubOutlined />} size={40} />
           </NextLink>
           <Flex vertical style={{ minWidth: 0, flex: 1 }}>
@@ -162,7 +175,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
             >
               {repoName}
             </a>
-            <NextLink href={`/u/${submission.githubUsername}`} className="gh-link" style={{ fontSize: 13, color: palette.fgMuted }}>
+            <NextLink href={`/users/${submission.githubUsername}`} className="gh-link" style={{ fontSize: 13, color: palette.fgMuted }}>
               @{submission.githubUsername}
             </NextLink>
           </Flex>
@@ -188,6 +201,20 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
             {submission.description}
           </Paragraph>
         )}
+        <Flex gap={8} style={{ paddingLeft: 52 }}>
+          <SparkButton submissionId={submission.id} count={submission.sparkCount} sparked={sparked} isOwner={isOwner} />
+          <button
+            type="button"
+            className="social-pill"
+            aria-expanded={showComments}
+            onClick={() => setShowComments((value) => !value)}
+            style={showComments ? { borderColor: palette.accent, color: palette.accent } : undefined}
+          >
+            <CommentOutlined />
+            <span>{comments.length}</span>
+          </button>
+        </Flex>
+        {showComments && <CommentThread submissionId={submission.id} ownerUid={submission.uid} comments={comments} />}
       </Flex>
       <Modal open={editing} title={terms.editTitle} footer={null} onCancel={() => setEditing(false)} destroyOnHidden>
         <div style={{ paddingTop: 8 }}>
@@ -231,13 +258,20 @@ function CountBadge({ count }: { count: number }) {
 
 export function SubmitCard({
   challengeId,
+  challengeTitle,
+  challengeUrl,
+  opensAt,
   repoNames,
   submissions,
 }: {
   challengeId: string;
+  challengeTitle: string;
+  challengeUrl: string;
+  opensAt: string;
   repoNames: string[];
   submissions: Submission[];
 }) {
+  const [shareOpen, setShareOpen] = useState(false);
   const { user, loading, signIn } = useAuth();
   const recentRepos = useRecentRepos(user, repoNames);
   const submitted = useMemo(() => new Set(submissions.map((s) => s.repoFullName.toLowerCase())), [submissions]);
@@ -270,6 +304,7 @@ export function SubmitCard({
       <Modal open={open && Boolean(user)} title={terms.submitModalTitle} footer={null} onCancel={() => setOpen(false)} destroyOnHidden>
         {user && (
           <div style={{ paddingTop: 8 }}>
+            <Alert type="info" showIcon title={terms.repoRules(formatDate(opensAt))} style={{ marginBottom: 16 }} />
             <SubmissionForm
               submitLabel={terms.submitAction}
               recentRepos={recentRepos}
@@ -280,8 +315,8 @@ export function SubmitCard({
                 const result = await createSubmission(await user.getIdToken(), challengeId, input);
                 if (result.ok) {
                   setOpen(false);
+                  setShareOpen(true);
                   router.refresh();
-                  message.success(terms.submittedToast);
                 }
                 return result;
               }}
@@ -289,11 +324,31 @@ export function SubmitCard({
           </div>
         )}
       </Modal>
+      <Modal open={shareOpen} title={terms.shareTitle} footer={null} onCancel={() => setShareOpen(false)} destroyOnHidden>
+        <Flex vertical gap={14} style={{ paddingTop: 8 }}>
+          <Text style={{ fontSize: 14, color: palette.fgMuted }}>{terms.sharePrompt}</Text>
+          <ShareButtons path={challengeUrl} text={terms.shareText(challengeTitle)} block />
+        </Flex>
+      </Modal>
     </ColorCard>
   );
 }
 
-export function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
+export function SubmissionsSection({ submissions, comments }: { submissions: Submission[]; comments: Comment[] }) {
+  const [sort, setSort] = useState<"top" | "newest">("top");
+  const sparked = useMySparks(submissions.map((submission) => submission.id));
+  const bySubmission = useMemo(() => {
+    const map = new Map<string, Comment[]>();
+    for (const comment of comments) map.set(comment.submissionId, [...(map.get(comment.submissionId) ?? []), comment]);
+    return map;
+  }, [comments]);
+  const ordered = useMemo(
+    () =>
+      sort === "newest"
+        ? submissions
+        : [...submissions].sort((a, b) => b.sparkCount - a.sparkCount || b.createdAt.localeCompare(a.createdAt)),
+    [submissions, sort],
+  );
   const { user } = useAuth();
   const palette = usePalette();
   const terms = useTerms();
@@ -308,6 +363,19 @@ export function SubmissionsSection({ submissions }: { submissions: Submission[] 
           <CountBadge count={submissions.length} />
         </Flex>
       }
+      extra={
+        submissions.length > 1 && (
+          <Segmented
+            size="small"
+            value={sort}
+            onChange={(value) => setSort(value as "top" | "newest")}
+            options={[
+              { value: "top", label: terms.sortTop },
+              { value: "newest", label: "Newest" },
+            ]}
+          />
+        )
+      }
       padding="6px 20px"
     >
       {submissions.length === 0 ? (
@@ -315,8 +383,14 @@ export function SubmissionsSection({ submissions }: { submissions: Submission[] 
           {terms.listEmpty}
         </div>
       ) : (
-        submissions.map((submission) => (
-          <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
+        ordered.map((submission) => (
+          <SubmissionCard
+            key={submission.id}
+            submission={submission}
+            isOwner={user?.uid === submission.uid}
+            sparked={sparked.has(submission.id)}
+            comments={bySubmission.get(submission.id) ?? []}
+          />
         ))
       )}
     </ColorCard>

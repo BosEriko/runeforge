@@ -1,7 +1,8 @@
 "use server";
 
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, type DocumentSnapshot, type Timestamp } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
+import { checkRepoForChallenge } from "@/lib/github";
 import { parseGitHubRepoUrl, submissionInputSchema } from "@/lib/schemas";
 import type { ActionResult } from "@/lib/types";
 
@@ -36,6 +37,20 @@ function parseInput(input: unknown) {
     repoUrl: `https://github.com/${repo.owner}/${repo.repo}`,
     repoFullName: `${repo.owner}/${repo.repo}`,
   };
+}
+
+async function verifyRepo(
+  challenge: DocumentSnapshot,
+  user: DocumentSnapshot,
+  repoFullName: string,
+) {
+  const [owner, repo] = repoFullName.split("/");
+  const githubId = user.get("githubId") as string | undefined;
+  const opensAt = (challenge.get("publishedAt") as Timestamp | undefined)?.toDate();
+  if (!githubId) throw new UserError("Your profile is missing. Please sign out and sign in again.");
+  if (!opensAt) throw new UserError("This challenge isn't open yet.");
+  const problem = await checkRepoForChallenge({ owner, repo, githubId, opensAt });
+  if (problem) throw new UserError(problem);
 }
 
 function submissionId(challengeId: string, repoFullName: string) {
@@ -90,6 +105,7 @@ export async function createSubmission(idToken: string, challengeId: string, inp
     ]);
     if (!challenge.exists) throw new UserError("Challenge not found.");
     if (!user.exists) throw new UserError("Your profile is missing. Please sign out and sign in again.");
+    await verifyRepo(challenge, user, fields.repoFullName);
 
     try {
       await db
@@ -121,6 +137,15 @@ export async function updateSubmission(idToken: string, id: string, input: unkno
     const db = adminDb();
     const ref = db.collection("submissions").doc(id);
 
+    const existing = await ref.get();
+    if (existing.exists && existing.get("uid") === uid && existing.get("repoFullName") !== fields.repoFullName) {
+      const [challenge, user] = await Promise.all([
+        db.collection("challenges").doc(existing.get("challengeId")).get(),
+        db.collection("users").doc(uid).get(),
+      ]);
+      await verifyRepo(challenge, user, fields.repoFullName);
+    }
+
     await db.runTransaction(async (tx) => {
       const current = await tx.get(ref);
       if (!current.exists) throw new UserError("That entry no longer exists.");
@@ -136,8 +161,17 @@ export async function updateSubmission(idToken: string, id: string, input: unkno
       if ((await tx.get(nextRef)).exists) {
         throw new UserError("This repository has already been shared for this challenge.");
       }
+      const [sparks, comments] = await Promise.all([
+        tx.get(db.collection("sparks").where("submissionId", "==", id)),
+        tx.get(db.collection("comments").where("submissionId", "==", id)),
+      ]);
       tx.create(nextRef, { ...current.data(), ...fields, updatedAt: FieldValue.serverTimestamp() });
       tx.delete(ref);
+      for (const spark of sparks.docs) {
+        tx.create(db.collection("sparks").doc(`${nextId}--${spark.get("uid")}`), { ...spark.data(), submissionId: nextId });
+        tx.delete(spark.ref);
+      }
+      for (const comment of comments.docs) tx.update(comment.ref, { submissionId: nextId });
     });
   });
 }
@@ -152,7 +186,12 @@ export async function deleteSubmission(idToken: string, id: string): Promise<Act
       const current = await tx.get(ref);
       if (!current.exists) return;
       if (current.get("uid") !== uid) throw new UserError("You can only remove repositories you shared.");
+      const [sparks, comments] = await Promise.all([
+        tx.get(db.collection("sparks").where("submissionId", "==", id)),
+        tx.get(db.collection("comments").where("submissionId", "==", id)),
+      ]);
       tx.delete(ref);
+      for (const doc of [...sparks.docs, ...comments.docs]) tx.delete(doc.ref);
     });
   });
 }

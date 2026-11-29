@@ -1,19 +1,21 @@
 "use client";
 
+import { FontSizeOutlined } from "@ant-design/icons";
 import { Col, Flex, Row } from "antd";
 import { CRAFT_TERMS, RANK_TERMS, type GlossaryEntry } from "@/lib/glossary";
 import { difficultyColor } from "./challenge-style";
 import { ColorCard, tint } from "./color-card";
 import { SectionLabel } from "./home-hero";
-import { MagicIcon, Sparkles } from "./magic-icons";
-import { RuneMark } from "./rune-mark";
+import { MagicIcon } from "./magic-icons";
+import { PageHero } from "./page-hero";
+import { useVocabulary } from "./vocabulary-provider";
 import { usePalette } from "./theme-provider";
 
 function Entry({ entry }: { entry: GlossaryEntry }) {
   const palette = usePalette();
   const color = entry.difficulty ? difficultyColor(entry.difficulty, palette) : palette.accent;
   return (
-    <section id={entry.id} style={{ height: "100%", scrollMarginTop: 88 }}>
+    <section id={entry.id} style={{ height: "100%", scrollMarginTop: 128 }}>
       <ColorCard color={color} band padding="20px 22px" style={{ height: "100%" }}>
         <Flex vertical gap={10}>
           <Flex align="center" gap={14}>
@@ -73,36 +75,42 @@ function Group({ title, entries }: { title: string; entries: GlossaryEntry[] }) 
   );
 }
 
+function VocabularySwitch() {
+  const { vocabulary, setVocabulary } = useVocabulary();
+  return (
+    <Flex vertical gap={8}>
+      <span style={{ fontSize: 13, fontWeight: 600, opacity: 0.9 }}>Choose how Runeforge talks to you</span>
+      <div role="radiogroup" aria-label="Wording" className="vocab-switch">
+        {(
+          [
+            { value: "plain", label: "Plain English", icon: <FontSizeOutlined /> },
+            { value: "magic", label: "Magic words", icon: <MagicIcon name="apprentice" size={20} /> },
+          ] as const
+        ).map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={vocabulary === option.value}
+            className={`vocab-option${vocabulary === option.value ? " is-active" : ""}`}
+            onClick={() => setVocabulary(option.value)}
+          >
+            {option.icon}
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </Flex>
+  );
+}
+
 export function Dictionary() {
+  const { terms } = useVocabulary();
   return (
     <Flex vertical gap={32} style={{ paddingTop: 8 }}>
-      <div
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          padding: "32px",
-          color: "#fff",
-          borderRadius: 20,
-          background: "linear-gradient(135deg, #4338ca 0%, #6d28d9 55%, #a21caf 100%)",
-          boxShadow: "var(--gh-shadow)",
-        }}
-      >
-        <div style={{ position: "absolute", inset: 0, opacity: 0.35 }} aria-hidden>
-          <Sparkles color="#fff" />
-        </div>
-        <div style={{ position: "absolute", right: -30, top: -30, opacity: 0.22, transform: "rotate(-12deg)" }} aria-hidden>
-          <RuneMark size={180} />
-        </div>
-        <div style={{ position: "absolute", right: 150, bottom: -6, opacity: 0.5, color: "#fff" }} className="hero-hat" aria-hidden>
-          <MagicIcon name="runesmith" size={96} />
-        </div>
-        <Flex vertical gap={10} style={{ position: "relative", maxWidth: 620 }}>
-          <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.5 }}>The Runeforge dictionary</span>
-          <span style={{ fontSize: 16, lineHeight: 1.6, opacity: 0.9 }}>
-            The forge has its own words. Here is what each one means, and the plain term it stands for.
-          </span>
-        </Flex>
-      </div>
+      <PageHero title={terms.dictionaryTitle} description={terms.dictionaryDescription} icon="runesmith">
+        <VocabularySwitch />
+      </PageHero>
       <Group title="The craft" entries={CRAFT_TERMS} />
       <Group title="Ranks" entries={RANK_TERMS} />
     </Flex>

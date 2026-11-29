@@ -51,6 +51,13 @@ const ICONS: Record<string, ReactNode> = {
       <Spark x={9} y={14} scale={0.7} />
     </>
   ),
+  spark: (
+    <>
+      <path d="M24 5 L28 20 L43 24 L28 28 L24 43 L20 28 L5 24 L20 20 Z" />
+      <Spark x={40} y={9} scale={0.7} />
+      <Spark x={9} y={39} scale={0.6} />
+    </>
+  ),
   apprentice: (
     <>
       <path d="M10 40 L29 21" />
@@ -108,6 +115,20 @@ export function Sparkles({ color = "currentColor" }: { color?: string }) {
       <circle cx="92" cy="58" r="1.4" fill="currentColor" />
       <circle cx="140" cy="70" r="1" fill="currentColor" />
       <circle cx="40" cy="64" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function SparkIcon({ filled = false, size = 16 }: { filled?: boolean; size?: number }) {
+  return (
+    <svg viewBox="-6 -6 12 12" width={size} height={size} aria-hidden style={{ display: "block" }}>
+      <path
+        d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3 Z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth={0.9}
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

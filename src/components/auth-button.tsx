@@ -66,7 +66,7 @@ export function AuthButton() {
           <div style={{ padding: 6 }}>
             {username && (
               <>
-                <button type="button" className="account-menu-item" onClick={() => go(() => router.push(`/u/${username}`))}>
+                <button type="button" className="account-menu-item" onClick={() => go(() => router.push(`/users/${username}`))}>
                   <UserOutlined /> Your profile
                 </button>
                 <a

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { ArrowRightOutlined, CheckOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import { Col, Flex, Row, Tag, Tooltip } from "antd";
-import type { Challenge, ChallengePhase } from "@/lib/types";
+import type { Challenge, ChallengePhase, Participants } from "@/lib/types";
 import { challengePath, DAY_LABEL } from "@/lib/week";
 import { categoryColor, difficultyColor, formatDate, PHASE_COLORS } from "./challenge-style";
 import { ColorCard, tint } from "./color-card";
+import { AvatarStack } from "./social";
 import { usePalette } from "./theme-provider";
 import { useTerms } from "./vocabulary-provider";
 import { useSubmittedChallenges } from "./use-submitted-challenges";
@@ -105,7 +106,7 @@ export function PhaseBar({ phases, height = 8 }: { phases: ChallengePhase[]; hei
   );
 }
 
-export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
+export function FeaturedChallenge({ challenge, participants }: { challenge: Challenge; participants?: Participants }) {
   const palette = usePalette();
   const color = difficultyColor(challenge.difficulty, palette);
   const submitted = useSubmittedChallenges().has(challenge.id);
@@ -126,6 +127,7 @@ export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
           <span style={{ maxWidth: 720, fontSize: 16, lineHeight: 1.6, color: palette.fgMuted }}>{challenge.summary}</span>
           <Topics skills={challenge.skills} />
           <PhaseBar phases={challenge.phases} />
+          {participants && <AvatarStack participants={participants} size={28} />}
           <Flex align="center" justify="space-between" gap={12} wrap>
             <Flex align="center" gap={16} wrap style={{ fontSize: 13, color: palette.fgMuted }}>
               <CategoryDot category={challenge.category} />
@@ -160,7 +162,15 @@ function groupByWeek(challenges: Challenge[]) {
   return [...weeks.entries()];
 }
 
-function ChallengeTile({ challenge, submitted }: { challenge: Challenge; submitted: boolean }) {
+function ChallengeTile({
+  challenge,
+  submitted,
+  participants,
+}: {
+  challenge: Challenge;
+  submitted: boolean;
+  participants?: Participants;
+}) {
   const palette = usePalette();
   const color = difficultyColor(challenge.difficulty, palette);
   return (
@@ -182,6 +192,7 @@ function ChallengeTile({ challenge, submitted }: { challenge: Challenge; submitt
           <span className="clamp-2" style={{ fontSize: 14, lineHeight: 1.55, color: palette.fgMuted }}>
             {challenge.summary}
           </span>
+          {participants && <AvatarStack participants={participants} size={22} />}
           <Flex align="center" gap={12} wrap style={{ marginTop: "auto", paddingTop: 4, fontSize: 12, color: palette.fgMuted }}>
             <CategoryDot category={challenge.category} />
             <span>
@@ -194,7 +205,13 @@ function ChallengeTile({ challenge, submitted }: { challenge: Challenge; submitt
   );
 }
 
-export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
+export function ChallengeList({
+  challenges,
+  participants = {},
+}: {
+  challenges: Challenge[];
+  participants?: Record<string, Participants>;
+}) {
   const palette = usePalette();
   const submitted = useSubmittedChallenges();
   return (
@@ -208,7 +225,7 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
           <Row gutter={[16, 16]}>
             {items.map((challenge) => (
               <Col key={challenge.id} xs={24} sm={12} lg={8}>
-                <ChallengeTile challenge={challenge} submitted={submitted.has(challenge.id)} />
+                <ChallengeTile challenge={challenge} submitted={submitted.has(challenge.id)} participants={participants[challenge.id]} />
               </Col>
             ))}
           </Row>

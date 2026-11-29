@@ -34,6 +34,7 @@ import {
 } from "./challenge-style";
 import { ColorCard, IconBadge } from "./color-card";
 import { usePalette } from "./theme-provider";
+import { FollowPanel, ShareButtons } from "./social";
 import { useTerms } from "./vocabulary-provider";
 
 export interface ProfileEntry {
@@ -80,9 +81,11 @@ function Stat({
 export function ProfileSidebar({
   user,
   github,
+  follows,
 }: {
   user: UserProfile;
   github: GitHubProfile | null;
+  follows: { followers: number; following: number };
 }) {
   const palette = usePalette();
   const terms = useTerms();
@@ -171,6 +174,12 @@ export function ProfileSidebar({
       >
         View on GitHub
       </Button>
+      <FollowPanel
+        targetUid={user.uid}
+        username={user.githubUsername}
+        followers={follows.followers}
+        following={follows.following}
+      />
       {github && (
         <Flex vertical gap={6} style={{ fontSize: 14, color: palette.fgMuted }}>
           <span>
@@ -233,6 +242,7 @@ export function ProfileSidebar({
           On GitHub since {formatDate(github.createdAt)}
         </span>
       )}
+      <ShareButtons path={`/users/${user.githubUsername}`} text={`${name} on Runeforge`} />
     </Flex>
   );
 }
@@ -322,7 +332,7 @@ export function ContributionGraph({
 
   function go(target: number) {
     router.push(
-      target === years[0] ? `/u/${username}` : `/u/${username}?year=${target}`,
+      target === years[0] ? `/users/${username}` : `/users/${username}?year=${target}`,
       { scroll: false },
     );
   }

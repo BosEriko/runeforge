@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
-import type { Challenge } from "@/lib/types";
+import type { Challenge, Participants } from "@/lib/types";
 import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
 import { ChallengeList } from "./challenge-cards";
 import { difficultyColor } from "./challenge-style";
@@ -204,7 +204,15 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
   );
 }
 
-export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[]; today: string }) {
+export function ChallengeBrowser({
+  challenges,
+  today,
+  participants,
+}: {
+  challenges: Challenge[];
+  today: string;
+  participants: Record<string, Participants>;
+}) {
   const palette = usePalette();
   const [view, setView] = useState<"list" | "calendar">("list");
   return (
@@ -221,7 +229,7 @@ export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[
         />
       </Flex>
       {view === "list" ? (
-        <ChallengeList challenges={challenges} />
+        <ChallengeList challenges={challenges} participants={participants} />
       ) : (
         <ColorCard color={palette.accent} padding={20}>
           <ChallengeCalendar challenges={challenges} today={today} />

@@ -41,6 +41,16 @@ export function mondayOf(date: Date): Date {
   return day;
 }
 
+export function weekMonday(weekId: string): Date {
+  const [year, week] = weekId.split("-W").map(Number);
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  return new Date(mondayOf(jan4).getTime() + (week - 1) * 7 * DAY_MS);
+}
+
+export function previousWeekId(weekId: string): string {
+  return isoWeekId(new Date(weekMonday(weekId).getTime() - 7 * DAY_MS));
+}
+
 export function slotsForWeek(monday: Date): Slot[] {
   const weekId = isoWeekId(monday);
   return SLOT_DAYS.map(({ day, offset, difficulty }) => ({

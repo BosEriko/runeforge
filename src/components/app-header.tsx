@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FontSizeOutlined, HeartFilled, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { Button, Flex, Tooltip } from "antd";
 import { CONTAINER_WIDTH } from "@/lib/theme";
@@ -13,7 +14,13 @@ import { useVocabulary } from "./vocabulary-provider";
 export function AppHeader() {
   const palette = usePalette();
   const { isDark, setMode } = useThemeMode();
-  const { vocabulary, setVocabulary } = useVocabulary();
+  const { vocabulary, setVocabulary, terms } = useVocabulary();
+  const pathname = usePathname();
+  const nav = [
+    { href: "/", label: terms.navChallenges, active: pathname === "/" || pathname.startsWith("/challenges") },
+    { href: "/submissions", label: terms.recentTitle, active: pathname.startsWith("/submissions") },
+    { href: "/dictionary", label: terms.dictionaryName, active: pathname.startsWith("/dictionary") },
+  ];
 
   return (
     <header
@@ -56,12 +63,24 @@ export function AppHeader() {
           <AuthButton />
         </Flex>
       </Flex>
+      <nav
+        aria-label="Main"
+        className="main-nav no-scrollbar"
+        style={{ maxWidth: CONTAINER_WIDTH, margin: "0 auto", padding: "0 16px", boxSizing: "border-box" }}
+      >
+        {nav.map((item) => (
+          <Link key={item.href} href={item.href} className={`main-nav-link${item.active ? " is-active" : ""}`} aria-current={item.active ? "page" : undefined}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }
 
 export function AppFooter() {
   const palette = usePalette();
+  const { terms } = useVocabulary();
   return (
     <footer style={{ borderTop: `1px solid ${palette.borderMuted}` }}>
       <Flex
@@ -82,7 +101,7 @@ export function AppFooter() {
           <RuneMark size={20} />
           <span>Runeforge · Three challenges a week ·</span>
           <Link href="/dictionary" className="gh-link">
-            Dictionary
+            {terms.dictionaryName}
           </Link>
         </Flex>
         <span>

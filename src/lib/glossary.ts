@@ -52,6 +52,14 @@ export const CRAFT_TERMS: GlossaryEntry[] = [
     example: "He named his repository after the first rune name.",
   },
   {
+    id: "spark",
+    term: "Spark",
+    partOfSpeech: "noun, verb",
+    plain: "Like",
+    definition: "A one-click nod to someone's rune. Runes with the most sparks rise to the top of a challenge.",
+    example: "His rate limiter got twelve sparks in a day.",
+  },
+  {
     id: "runesmith",
     term: "Runesmith",
     partOfSpeech: "noun",
