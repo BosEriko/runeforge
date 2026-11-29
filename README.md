@@ -44,6 +44,9 @@ pnpm dev
 
 See [docs/API.md](docs/API.md) for the `POST /api/challenges` and `GET /api/challenges` contract.
 
+- [SCHEDULE.md](SCHEDULE.md): what the weekly ChatGPT run does, and the task prompt.
+- [SETUP.md](SETUP.md): how to connect ChatGPT to the API through a ChatGPT Site.
+
 ## Data model
 
 | Collection    | Document ID                         | Written by                                   |
