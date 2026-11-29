@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #fafafa;
+  --fg: #18181b;
+  --muted: #71717a;
+  --line: #e4e4e7;
+  --card: #ffffff;
+  --accent: #4f46e5;
+}
+
+.dark {
+  --bg: #09090b;
+  --fg: #e4e4e7;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --card: #111113;
+  --accent: #a5b4fc;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-card p-4;
+  }
+  .btn-primary {
+    @apply inline-flex items-center rounded-lg bg-fg px-3 py-1.5 text-sm font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center rounded-lg px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-line/60 hover:text-fg;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent;
+  }
+}

@@ -1,0 +1,70 @@
+import "server-only";
+import { connection } from "next/server";
+import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
+import { adminDb } from "./firebase-admin";
+import type { Challenge, Submission } from "./types";
+
+function toIso(value: Timestamp | undefined): string {
+  return value ? value.toDate().toISOString() : new Date(0).toISOString();
+}
+
+export function serializeChallenge(doc: DocumentSnapshot): Challenge {
+  const data = doc.data()!;
+  return {
+    weekId: data.weekId,
+    title: data.title,
+    slug: data.slug,
+    summary: data.summary,
+    content: data.content,
+    category: data.category,
+    skills: data.skills ?? [],
+    difficulty: data.difficulty,
+    estimatedHours: data.estimatedHours,
+    marketRelevance: data.marketRelevance,
+    sources: data.sources ?? [],
+    publishedAt: toIso(data.publishedAt),
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+function serializeSubmission(doc: DocumentSnapshot): Submission {
+  const data = doc.data()!;
+  return {
+    id: doc.id,
+    challengeId: data.challengeId,
+    uid: data.uid,
+    githubUsername: data.githubUsername,
+    displayName: data.displayName ?? null,
+    photoURL: data.photoURL ?? null,
+    repoUrl: data.repoUrl,
+    repoFullName: data.repoFullName,
+    description: data.description ?? "",
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+export async function listChallenges(limit = 100): Promise<Challenge[]> {
+  await connection();
+  const snapshot = await adminDb()
+    .collection("challenges")
+    .orderBy("publishedAt", "desc")
+    .limit(limit)
+    .get();
+  return snapshot.docs.map(serializeChallenge);
+}
+
+export async function getChallengeBySlug(slug: string): Promise<Challenge | null> {
+  await connection();
+  const snapshot = await adminDb().collection("challenges").where("slug", "==", slug).limit(1).get();
+  return snapshot.empty ? null : serializeChallenge(snapshot.docs[0]);
+}
+
+export async function listSubmissions(challengeId: string): Promise<Submission[]> {
+  await connection();
+  const snapshot = await adminDb().collection("submissions").where("challengeId", "==", challengeId).get();
+  return snapshot.docs
+    .map(serializeSubmission)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
