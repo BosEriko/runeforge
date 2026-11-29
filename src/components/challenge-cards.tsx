@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarOutlined, ClockCircleOutlined, StopOutlined, SyncOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CalendarOutlined, ClockCircleOutlined, SyncOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Button, Card, Flex, Tag, Tooltip, Typography } from "antd";
 import type { Challenge, ChallengePhase } from "@/lib/types";
+import { DAY_LABEL, type Slot } from "@/lib/week";
 import { AutoRefresh } from "./auto-refresh";
 import { categoryColor, difficultyColor, DIFFICULTY_LABEL, formatDate, PHASE_COLORS } from "./challenge-style";
 import { usePalette } from "./theme-provider";
@@ -63,7 +64,9 @@ export function MetaRow({ challenge }: { challenge: Challenge }) {
       <span>
         <CalendarOutlined /> {formatDate(challenge.publishedAt)}
       </span>
-      <span style={{ fontFamily: "var(--font-mono)" }}>{challenge.weekId}</span>
+      <span style={{ fontFamily: "var(--font-mono)" }}>
+        {challenge.weekId} · {DAY_LABEL[challenge.day]?.slice(0, 3)}
+      </span>
     </Flex>
   );
 }
@@ -90,10 +93,14 @@ export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
       title={
         <Flex align="center" gap={8}>
           <ThunderboltOutlined style={{ color: palette.attention }} />
-          <span>This week&apos;s challenge</span>
+          <span>Latest challenge</span>
         </Flex>
       }
-      extra={<Text style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: palette.fgMuted }}>{challenge.weekId}</Text>}
+      extra={
+        <Text style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: palette.fgMuted }}>
+          {DAY_LABEL[challenge.day]} · {challenge.weekId}
+        </Text>
+      }
     >
       <Flex vertical gap={12}>
         <Flex align="center" gap={8} wrap>
@@ -121,7 +128,7 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
   return (
     <div style={{ border: `1px solid ${palette.border}`, borderRadius: 6 }}>
       {challenges.map((challenge) => (
-        <Flex key={challenge.weekId} className="box-row" vertical gap={8} style={{ padding: 16 }}>
+        <Flex key={challenge.id} className="box-row" vertical gap={8} style={{ padding: 16 }}>
           <Flex align="center" gap={8} wrap>
             <Link href={`/challenges/${challenge.slug}`} className="gh-link" style={{ fontSize: 16, fontWeight: 600 }}>
               {challenge.title}
@@ -139,32 +146,32 @@ export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
   );
 }
 
-export function PendingChallenge({ status }: { status: "running" | "failed" | "exhausted" | null }) {
+export function PendingChallenge({
+  slot,
+  status,
+  queued,
+}: {
+  slot: Slot;
+  status: "running" | "failed" | "exhausted" | null;
+  queued: number;
+}) {
   const palette = usePalette();
-  const exhausted = status === "exhausted";
   const failed = status === "failed";
+    const tone = failed
+    ? {
+        bg: `color-mix(in srgb, ${palette.attention} 10%, transparent)`,
+        border: `color-mix(in srgb, ${palette.attention} 40%, transparent)`,
+        fg: palette.attention,
+      }
+    : { bg: palette.accentSubtle, border: `color-mix(in srgb, ${palette.accent} 40%, transparent)`, fg: palette.accent };
 
-  const tone = exhausted
-    ? { bg: palette.canvasSubtle, border: palette.border, fg: palette.fgMuted }
-    : failed
-      ? {
-          bg: `color-mix(in srgb, ${palette.attention} 10%, transparent)`,
-          border: `color-mix(in srgb, ${palette.attention} 40%, transparent)`,
-          fg: palette.attention,
-        }
-      : { bg: palette.accentSubtle, border: `color-mix(in srgb, ${palette.accent} 40%, transparent)`, fg: palette.accent };
-
-  const icon = exhausted ? <StopOutlined /> : <SyncOutlined spin={!failed} />;
-  const title = exhausted
-    ? "There's no challenge this week."
-    : failed
-      ? "This week's challenge isn't ready yet."
-      : "This week's challenge is being forged…";
-  const body = exhausted
-    ? "This week's challenge couldn't be generated. Browse the previous challenges below, or check back next week."
-    : failed
-      ? "Generating it didn't work this time. It will be tried again in a few minutes."
-      : "We're researching what the job market wants right now. It usually takes a few minutes, and this page updates on its own.";
+  const icon = <SyncOutlined spin={!failed} />;
+  const name = `${DAY_LABEL[slot.day]}'s ${DIFFICULTY_LABEL[slot.difficulty].toLowerCase()} challenge (${formatDate(slot.date)})`;
+  const title = failed ? `${name} isn't ready yet.` : `Forging ${name}…`;
+  const rest = queued > 1 ? ` ${queued - 1} more ${queued - 1 === 1 ? "is" : "are"} queued after it.` : "";
+  const body = failed
+    ? `Generating it didn't work this time. It will be tried again in a few minutes.${rest}`
+    : `We're researching what the job market wants right now. It usually takes a few minutes, and this page updates on its own.${rest}`;
 
   return (
     <div style={{ padding: "20px 16px", background: tone.bg, border: `1px solid ${tone.border}`, borderRadius: 6 }}>
@@ -175,7 +182,7 @@ export function PendingChallenge({ status }: { status: "running" | "failed" | "e
           <Text style={{ color: palette.fgMuted }}>{body}</Text>
         </Flex>
       </Flex>
-      {!exhausted && <AutoRefresh />}
+      <AutoRefresh />
     </div>
   );
 }

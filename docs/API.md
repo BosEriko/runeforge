@@ -21,22 +21,26 @@ All responses are JSON. Errors have the shape `{ "error": "message" }`.
 
 ## `POST /api/challenges`
 
-Publishes the challenge for a week. The document ID is the `weekId`, so each week can have only one challenge.
+Publishes the challenge for one slot. Each week has three slots: `mon` (beginner), `wed` (intermediate) and `fri` (advanced). The document ID is `<weekId>-<day>` (e.g. `2026-W49-wed`), so each slot can have only one challenge.
 
 ### Payload
 
 | Field             | Type                               | Rules                                                     |
 | ----------------- | ---------------------------------- | --------------------------------------------------------- |
 | `weekId`          | string                             | ISO week, `YYYY-Www` (e.g. `2026-W49`)                    |
+| `day`             | `mon` \| `wed` \| `fri`             | The slot within the week                                  |
 | `title`           | string                             | 1–200 chars                                               |
 | `slug`            | string                             | lowercase kebab-case, ≤120 chars, unique across challenges |
 | `summary`         | string                             | 1–500 chars, shown on the homepage                        |
-| `content`         | string (Markdown)                  | 1–50,000 chars                                            |
+| `challenge`       | string (plain text)                | 1–800 chars, the scenario: what to build and why          |
+| `objectives`      | string[]                           | 3–5 learning objectives, ≤140 chars each                  |
+| `requirements`    | `{ title, detail, priority }[]`    | 3–10 items; `title` ≤80 chars, `detail` ≤240 chars, `priority` is `core` or `stretch` |
+| `deliverables`    | `{ title, detail }[]`              | 2–5 items; `title` ≤80 chars, `detail` ≤240 chars         |
 | `category`        | string                             | 1–80 chars                                                |
 | `skills`          | string[]                           | 1–20 items                                                |
-| `difficulty`      | `beginner` \| `intermediate` \| `advanced` |                                                   |
+| `difficulty`      | `beginner` \| `intermediate` \| `advanced` | Must match `day`: `mon` beginner, `wed` intermediate, `fri` advanced |
 | `estimatedHours`  | number                             | > 0 and ≤ 48                                              |
-| `marketRelevance` | string (Markdown)                  | 1–10,000 chars                                            |
+| `marketRelevance` | string (plain text)                | 1–800 chars                                               |
 | `sources`         | `{ title: string, url: string }[]` | 1–30 items, `http(s)` URLs                                |
 | `phases`          | `{ name, hours, description }[]`   | 3–6 build phases; `name` ≤60 chars, `hours` > 0 and ≤ 16, `description` ≤300 chars |
 | `skillFocus`      | `{ skill, level }[]`               | 3–8 items; `level` is an integer from 1 (light) to 5 (core) |
@@ -46,22 +50,13 @@ Publishes the challenge for a week. The document ID is the `weekId`, so each wee
 
 Unknown fields are rejected.
 
-`content` should contain these sections so the detail page shows them:
-
-```markdown
-## Challenge
-## Learning Objectives
-## Requirements
-## Deliverables
-```
-
 ### Idempotency
 
 Retries are safe. The server stores a hash of the validated payload.
 
-- Same `weekId` and identical payload → `200` with `"status": "unchanged"`. Nothing is written.
-- Same `weekId` and a different payload → `409`.
-- New `weekId` with a `slug` that is already used → `409`.
+- Same `weekId` and `day` and identical payload → `200` with `"status": "unchanged"`. Nothing is written.
+- Same `weekId` and `day` and a different payload → `409`.
+- A new slot with a `slug` that is already used → `409`.
 
 ### Example request
 
@@ -75,15 +70,28 @@ curl -X POST https://your-site.example/api/challenges \
 ```json
 {
   "weekId": "2026-W49",
+  "day": "wed",
   "title": "Build a Rate-Limited Webhook Relay",
   "slug": "rate-limited-webhook-relay",
   "summary": "Receive webhooks, queue them, and deliver them to downstream services with retries and per-tenant rate limits.",
-  "content": "## Challenge\n\nBuild a small service that...\n\n## Learning Objectives\n\n- Idempotent event handling\n- Token-bucket rate limiting\n\n## Requirements\n\n1. Accept signed webhooks over HTTPS\n2. Retry failed deliveries with exponential backoff\n\n## Deliverables\n\n- Public GitHub repository with a README\n- Load-test results",
+  "challenge": "Your team's partners send webhooks faster than downstream services can take them. Build a relay that accepts them, queues them and delivers each one at a pace every tenant can handle.",
+  "objectives": ["Design idempotent webhook handlers", "Apply token-bucket rate limiting", "Retry safely with exponential backoff"],
+  "requirements": [
+    { "title": "Verify signatures", "detail": "Reject any webhook whose HMAC signature doesn't match.", "priority": "core" },
+    { "title": "Retry with backoff", "detail": "Failed deliveries are retried with exponential backoff and jitter.", "priority": "core" },
+    { "title": "Per-tenant limits", "detail": "No tenant receives more than its configured requests per second.", "priority": "core" },
+    { "title": "Dead-letter queue", "detail": "Deliveries that keep failing land in a queue you can inspect and replay.", "priority": "stretch" }
+  ],
+  "deliverables": [
+    { "title": "Public GitHub repository", "detail": "The relay's source code with tests." },
+    { "title": "README", "detail": "Setup steps and the design decisions behind the queue and retries." },
+    { "title": "Load-test report", "detail": "Throughput and latency under a burst of 10,000 webhooks." }
+  ],
   "category": "Backend",
   "skills": ["Node.js", "Redis", "Queues", "Observability"],
   "difficulty": "intermediate",
   "estimatedHours": 12,
-  "marketRelevance": "Event-driven integrations appear in a growing share of backend job postings...",
+  "marketRelevance": "Event-driven integrations appear in a growing share of backend job postings.",
   "sources": [
     { "title": "Stripe: Best practices for webhooks", "url": "https://docs.stripe.com/webhooks" }
   ],
@@ -187,11 +195,16 @@ curl "https://your-site.example/api/challenges?limit=20" \
   "count": 1,
   "challenges": [
     {
+      "id": "2026-W49-wed",
       "weekId": "2026-W49",
+      "day": "wed",
       "title": "Build a Rate-Limited Webhook Relay",
       "slug": "rate-limited-webhook-relay",
       "summary": "...",
-      "content": "...",
+      "challenge": "...",
+      "objectives": ["..."],
+      "requirements": [{ "title": "...", "detail": "...", "priority": "core" }],
+      "deliverables": [{ "title": "...", "detail": "..." }],
       "category": "Backend",
       "skills": ["Node.js", "Redis", "Queues", "Observability"],
       "difficulty": "intermediate",

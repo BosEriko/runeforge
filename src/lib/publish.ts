@@ -5,11 +5,12 @@ import { serializeChallenge } from "./data";
 import { adminDb } from "./firebase-admin";
 import type { ChallengePayload } from "./schemas";
 import type { Challenge } from "./types";
+import { slotId } from "./week";
 
 export class ConflictError extends Error {
   constructor(
     message: string,
-    readonly reason: "week" | "slug",
+    readonly reason: "slot" | "slug",
   ) {
     super(message);
   }
@@ -18,13 +19,14 @@ export class ConflictError extends Error {
 export async function publishChallenge(payload: ChallengePayload): Promise<{ created: boolean; challenge: Challenge }> {
   const payloadHash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
   const db = adminDb();
-  const ref = db.collection("challenges").doc(payload.weekId);
+  const id = slotId(payload.weekId, payload.day);
+  const ref = db.collection("challenges").doc(id);
 
   const created = await db.runTransaction(async (tx) => {
     const existing = await tx.get(ref);
     if (existing.exists) {
       if (existing.get("payloadHash") === payloadHash) return false;
-      throw new ConflictError(`A different challenge is already published for ${payload.weekId}`, "week");
+      throw new ConflictError(`A different challenge is already published for ${id}`, "slot");
     }
 
     const slugTaken = await tx.get(db.collection("challenges").where("slug", "==", payload.slug).limit(1));

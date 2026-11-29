@@ -1,44 +1,34 @@
 import { Suspense } from "react";
 import { after } from "next/server";
 import { Flex, Skeleton } from "antd";
-import { ChallengeList, FeaturedChallenge, PendingChallenge } from "@/components/challenge-cards";
-import { EmptyFeed, HomeHero, SectionLabel } from "@/components/home-hero";
+import { ChallengeBrowser } from "@/components/challenge-calendar";
+import { FeaturedChallenge, PendingChallenge } from "@/components/challenge-cards";
+import { EmptyFeed, HomeHero } from "@/components/home-hero";
 import { listChallenges } from "@/lib/data";
-import { generateWeeklyChallenge, getGenerationStatus, type GenerationStatus } from "@/lib/generate";
-import { isoWeekId } from "@/lib/week";
+import { generateChallenge, getGenerationStatuses, missingSlots } from "@/lib/generate";
 
 export const maxDuration = 300;
 
 async function ChallengeFeed() {
-  const challenges = await listChallenges();
-  const weekId = isoWeekId(new Date());
-  const current = challenges[0]?.weekId === weekId ? challenges[0] : null;
-  const previous = current ? challenges.slice(1) : challenges;
+  const challenges = await listChallenges(500);
+  const now = new Date();
   const canGenerate = Boolean(process.env.ANTHROPIC_API_KEY);
+  const missing = canGenerate ? missingSlots(challenges, now) : [];
+  const statuses = await getGenerationStatuses(missing.map((slot) => slot.id));
+  const queue = missing.filter((slot) => statuses[slot.id] !== "exhausted");
+  const next = queue[0];
+  if (next) after(() => generateChallenge(next));
 
-  let status: GenerationStatus = null;
-  if (!current && canGenerate) {
-    status = await getGenerationStatus(weekId);
-    if (status !== "exhausted") after(() => generateWeeklyChallenge(weekId));
-  }
+  if (challenges.length === 0 && !next) return <EmptyFeed />;
 
-  if (!current && !canGenerate && previous.length === 0) {
-    return <EmptyFeed />;
-  }
+  const [latest] = challenges;
 
   return (
     <Flex vertical gap={32}>
-      {(current || canGenerate) && (
-        <Flex vertical gap={12}>
-          {current ? <FeaturedChallenge challenge={current} /> : <PendingChallenge status={status} />}
-        </Flex>
-      )}
-
-      {previous.length > 0 && (
-        <Flex vertical gap={12}>
-          <SectionLabel>Previous challenges</SectionLabel>
-          <ChallengeList challenges={previous} />
-        </Flex>
+      {next && <PendingChallenge slot={next} status={statuses[next.id] ?? null} queued={queue.length} />}
+      {latest && <FeaturedChallenge challenge={latest} />}
+      {challenges.length > 0 && (
+        <ChallengeBrowser challenges={challenges} pending={queue.map((slot) => slot.id)} today={now.toISOString()} />
       )}
     </Flex>
   );

@@ -11,11 +11,16 @@ function toIso(value: Timestamp | undefined): string {
 export function serializeChallenge(doc: DocumentSnapshot): Challenge {
   const data = doc.data()!;
   return {
+    id: doc.id,
     weekId: data.weekId,
+    day: data.day,
     title: data.title,
     slug: data.slug,
     summary: data.summary,
-    content: data.content,
+    challenge: data.challenge ?? "",
+    objectives: data.objectives ?? [],
+    requirements: data.requirements ?? [],
+    deliverables: data.deliverables ?? [],
     category: data.category,
     skills: data.skills ?? [],
     difficulty: data.difficulty,

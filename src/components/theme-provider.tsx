@@ -189,6 +189,7 @@ export function ThemeProvider({ initialMode, children }: { initialMode: ThemeMod
   return (
     <ConfigProvider
       theme={{
+        cssVar: { key: `rf-${mode}` },
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: tokensFor(palette, dark),
         components: componentsFor(palette, dark),

@@ -1,3 +1,5 @@
+import type { SlotDay } from "./week";
+
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 
 export interface ResearchSource {
@@ -16,6 +18,17 @@ export interface SkillFocus {
   level: number;
 }
 
+export interface Requirement {
+  title: string;
+  detail: string;
+  priority: "core" | "stretch";
+}
+
+export interface Deliverable {
+  title: string;
+  detail: string;
+}
+
 export interface MarketSignal {
   value: string;
   label: string;
@@ -23,11 +36,16 @@ export interface MarketSignal {
 }
 
 export interface Challenge {
+  id: string;
   weekId: string;
+  day: SlotDay;
   title: string;
   slug: string;
   summary: string;
-  content: string;
+  challenge: string;
+  objectives: string[];
+  requirements: Requirement[];
+  deliverables: Deliverable[];
   category: string;
   skills: string[];
   difficulty: Difficulty;

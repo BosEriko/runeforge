@@ -1,8 +1,15 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Col, Flex, Row, Skeleton } from "antd";
-import { AboutSidebar, BriefCard, ChallengeHeader, PhasePlan, WhyNowCard } from "@/components/challenge-detail";
-import { Markdown } from "@/components/markdown";
+import {
+  AboutSidebar,
+  ChallengeCard,
+  ChallengeHeader,
+  DeliverablesCard,
+  PhasePlan,
+  RequirementsCard,
+  WhyNowCard,
+} from "@/components/challenge-detail";
 import { Submissions } from "@/components/submissions";
 import { getChallengeBySlug, listSubmissions } from "@/lib/data";
 
@@ -22,15 +29,13 @@ async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">,
       <Row gutter={[24, 24]}>
         <Col xs={{ span: 24, order: 2 }} lg={{ span: 17, order: 1 }}>
           <Flex vertical gap={24}>
-            <BriefCard>
-              <Markdown>{challenge.content}</Markdown>
-            </BriefCard>
-            <WhyNowCard challenge={challenge}>
-              <Markdown>{challenge.marketRelevance}</Markdown>
-            </WhyNowCard>
+            <ChallengeCard challenge={challenge} />
+            <RequirementsCard challenge={challenge} />
+            <DeliverablesCard challenge={challenge} />
             <PhasePlan challenge={challenge} />
+            <WhyNowCard challenge={challenge} />
             <Suspense fallback={<Skeleton active />}>
-              <SubmissionList challengeId={challenge.weekId} publishedAt={challenge.publishedAt} />
+              <SubmissionList challengeId={challenge.id} publishedAt={challenge.publishedAt} />
             </Suspense>
           </Flex>
         </Col>
