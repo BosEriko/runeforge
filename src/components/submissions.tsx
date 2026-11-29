@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
-import { Alert, App, Avatar, Badge, Button, Card, Col, Empty, Flex, Form, Input, Popconfirm, Row, Typography } from "antd";
+import { Alert, App, Avatar, Button, Card, Flex, Form, Input, Popconfirm, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
+import { usePalette } from "./theme-provider";
 
-const { Title, Text, Paragraph, Link } = Typography;
+const { Text, Paragraph, Link } = Typography;
 
 interface SubmissionInput {
   repoUrl: string;
@@ -69,6 +70,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   const { message } = App.useApp();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
+  const palette = usePalette();
 
   async function withToken(fn: (token: string) => Promise<ActionResult>): Promise<ActionResult> {
     if (!user) return { ok: false, error: "Please sign in." };
@@ -87,7 +89,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
 
   if (editing) {
     return (
-      <Card>
+      <div className="box-row" style={{ padding: 16 }}>
         <SubmissionForm
           initial={{ repoUrl: submission.repoUrl, description: submission.description }}
           submitLabel="Save"
@@ -101,59 +103,44 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
             return result;
           }}
         />
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card
-      hoverable
-      style={{ height: "100%" }}
-      actions={
-        isOwner
-          ? [
-              <Button key="edit" type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(true)}>
-                Edit
-              </Button>,
-              <Popconfirm
-                key="delete"
-                title={`Remove ${submission.repoFullName}?`}
-                okText="Remove"
-                okButtonProps={{ danger: true }}
-                onConfirm={handleDelete}
-              >
-                <Button type="text" size="small" danger icon={<DeleteOutlined />} loading={pending}>
-                  Remove
-                </Button>
-              </Popconfirm>,
-            ]
-          : undefined
-      }
-    >
-      <Flex gap={12} align="flex-start">
-        <Avatar src={submission.photoURL ?? undefined} icon={<GithubOutlined />} size={44} />
-        <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
-          <Link
-            href={submission.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            strong
-            ellipsis
-            style={{ fontFamily: "var(--font-geist-mono)" }}
-          >
+    <Flex className="box-row" gap={12} align="flex-start" style={{ padding: 16 }}>
+      <Avatar src={submission.photoURL ?? undefined} icon={<GithubOutlined />} size={40} />
+      <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
+        <Flex align="baseline" gap={8} wrap>
+          <a href={submission.repoUrl} target="_blank" rel="noopener noreferrer" className="gh-link" style={{ fontWeight: 600, wordBreak: "break-all" }}>
             {submission.repoFullName}
-          </Link>
-          <Link href={`https://github.com/${submission.githubUsername}`} target="_blank" rel="noopener noreferrer" type="secondary" style={{ fontSize: 13 }}>
+          </a>
+          <Link href={`https://github.com/${submission.githubUsername}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: palette.fgMuted }}>
             @{submission.githubUsername}
           </Link>
-          {submission.description && (
-            <Paragraph style={{ margin: "6px 0 0", whiteSpace: "pre-line" }} ellipsis={{ rows: 4, expandable: "collapsible" }}>
-              {submission.description}
-            </Paragraph>
-          )}
         </Flex>
+        {submission.description && (
+          <Paragraph style={{ margin: "4px 0 0", whiteSpace: "pre-line", color: palette.fgMuted }} ellipsis={{ rows: 4, expandable: "collapsible" }}>
+            {submission.description}
+          </Paragraph>
+        )}
       </Flex>
-    </Card>
+      {isOwner && (
+        <Flex gap={4}>
+          <Button size="small" icon={<EditOutlined />} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+          <Popconfirm
+            title={`Remove ${submission.repoFullName}?`}
+            okText="Remove"
+            okButtonProps={{ danger: true }}
+            onConfirm={handleDelete}
+          >
+            <Button size="small" danger icon={<DeleteOutlined />} loading={pending} aria-label="Remove" />
+          </Popconfirm>
+        </Flex>
+      )}
+    </Flex>
   );
 }
 
@@ -162,18 +149,32 @@ export function Submissions({ challengeId, submissions }: { challengeId: string;
   const router = useRouter();
   const { message } = App.useApp();
 
+  const palette = usePalette();
+
   return (
     <section id="submissions" style={{ scrollMarginTop: 80 }}>
-      <Flex vertical gap={16}>
-        <Flex align="center" gap={10}>
-          <TeamOutlined style={{ fontSize: 20, color: "var(--ant-color-primary)" }} />
-          <Title level={3} style={{ margin: 0 }}>
-            Community submissions
-          </Title>
-          <Badge count={submissions.length} showZero color="var(--ant-color-primary)" />
-        </Flex>
-
-        <Card>
+      <Card
+        title={
+          <Flex align="center" gap={8}>
+            <TeamOutlined />
+            <span>Community submissions</span>
+            <span
+              style={{
+                padding: "0 6px",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "18px",
+                borderRadius: "2em",
+                background: palette.neutralMuted,
+              }}
+            >
+              {submissions.length}
+            </span>
+          </Flex>
+        }
+        styles={{ body: { padding: 0 } }}
+      >
+        <div className="box-row" style={{ padding: 16 }}>
           {loading ? null : user ? (
             <SubmissionForm
               submitLabel="Submit repository"
@@ -188,26 +189,23 @@ export function Submissions({ challengeId, submissions }: { challengeId: string;
             />
           ) : (
             <Flex align="center" justify="space-between" gap={12} wrap>
-              <Text type="secondary">Built something for this challenge? Share your repository.</Text>
+              <Text style={{ color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
               <Button type="primary" icon={<GithubOutlined />} onClick={() => signIn().catch((err) => message.error(err.message))}>
                 Sign in with GitHub to submit
               </Button>
             </Flex>
           )}
-        </Card>
-
+        </div>
         {submissions.length === 0 ? (
-          <Empty description="No submissions yet. Be the first." />
+          <div className="box-row" style={{ padding: "32px 16px", textAlign: "center", color: palette.fgMuted }}>
+            No submissions yet. Be the first.
+          </div>
         ) : (
-          <Row gutter={[16, 16]}>
-            {submissions.map((submission) => (
-              <Col key={submission.id} xs={24} md={12}>
-                <SubmissionCard submission={submission} isOwner={user?.uid === submission.uid} />
-              </Col>
-            ))}
-          </Row>
+          submissions.map((submission) => (
+            <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
+          ))
         )}
-      </Flex>
+      </Card>
     </section>
   );
 }

@@ -7,49 +7,119 @@ const MODE_KEY = "theme-mode";
 
 export type ThemeMode = "light" | "dark";
 
-const FONT_SANS =
-  'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-const FONT_MONO = 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace';
+const FONT_SANS = 'var(--font-sans)';
+const FONT_MONO = 'var(--font-mono)';
 
-const SHARED = {
-  borderRadius: 10,
-  borderRadiusLG: 16,
-  fontFamily: FONT_SANS,
-  fontFamilyCode: FONT_MONO,
-  controlHeight: 38,
+export interface Palette {
+  canvas: string;
+  canvasSubtle: string;
+  border: string;
+  borderMuted: string;
+  fg: string;
+  fgMuted: string;
+  accent: string;
+  accentSubtle: string;
+  success: string;
+  attention: string;
+  danger: string;
+  done: string;
+  neutralMuted: string;
+  contribution: [string, string, string, string, string];
+}
+
+const LIGHT: Palette = {
+  canvas: "#ffffff",
+  canvasSubtle: "#f6f8fa",
+  border: "#d1d9e0",
+  borderMuted: "#d1d9e0b3",
+  fg: "#1f2328",
+  fgMuted: "#59636e",
+  accent: "#0969da",
+  accentSubtle: "#ddf4ff",
+  success: "#1a7f37",
+  attention: "#9a6700",
+  danger: "#d1242f",
+  done: "#8250df",
+  neutralMuted: "#818b981f",
+  contribution: ["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"],
 };
 
-const LIGHT_TOKENS = {
-  ...SHARED,
-  colorPrimary: "#6d4aff",
-  colorLink: "#6d4aff",
-  colorInfo: "#6d4aff",
-  colorText: "#1a1530",
-  colorTextSecondary: "#5f5a78",
-  colorBgLayout: "#f6f4ff",
-  colorBgContainer: "#ffffff",
-  colorBorderSecondary: "#e7e3fb",
-  boxShadowTertiary: "0 10px 30px -12px rgba(76, 52, 180, 0.18)",
+const DARK: Palette = {
+  canvas: "#0d1117",
+  canvasSubtle: "#151b23",
+  border: "#3d444d",
+  borderMuted: "#3d444db3",
+  fg: "#f0f6fc",
+  fgMuted: "#9198a1",
+  accent: "#4493f8",
+  accentSubtle: "#388bfd1a",
+  success: "#3fb950",
+  attention: "#d29922",
+  danger: "#f85149",
+  done: "#ab7df8",
+  neutralMuted: "#656c7633",
+  contribution: ["#151b23", "#033a16", "#196c2e", "#2ea043", "#56d364"],
 };
 
-const DARK_TOKENS = {
-  ...SHARED,
-  colorPrimary: "#9d86ff",
-  colorLink: "#b3a3ff",
-  colorInfo: "#9d86ff",
-  colorBgBase: "#0e0b18",
-  colorTextBase: "#ebe8f7",
-  colorBgLayout: "#0e0b18",
-  colorBgContainer: "#171327",
-  colorBgElevated: "#1d182f",
-  colorBorderSecondary: "#2b2542",
-  boxShadowTertiary: "0 10px 30px -12px rgba(0, 0, 0, 0.6)",
-};
+function tokensFor(p: Palette, dark: boolean) {
+  return {
+    colorPrimary: p.accent,
+    colorLink: p.accent,
+    colorInfo: p.accent,
+    colorSuccess: p.success,
+    colorWarning: p.attention,
+    colorError: p.danger,
+    colorText: p.fg,
+    colorTextSecondary: p.fgMuted,
+    colorTextTertiary: p.fgMuted,
+    colorBgBase: p.canvas,
+    colorBgLayout: p.canvas,
+    colorBgContainer: p.canvas,
+    colorBgElevated: dark ? "#151b23" : "#ffffff",
+    colorBorder: p.border,
+    colorBorderSecondary: p.border,
+    colorFillSecondary: p.canvasSubtle,
+    colorFillTertiary: p.canvasSubtle,
+    fontFamily: FONT_SANS,
+    fontFamilyCode: FONT_MONO,
+    fontSize: 14,
+    borderRadius: 6,
+    borderRadiusLG: 6,
+    borderRadiusSM: 6,
+    controlHeight: 32,
+    boxShadow: dark ? "0 8px 24px #010409" : "0 8px 24px #424a531f",
+    boxShadowSecondary: dark ? "0 8px 24px #010409" : "0 8px 24px #424a531f",
+    boxShadowTertiary: "none",
+  };
+}
 
-const COMPONENTS = {
-  Button: { fontWeight: 600 },
-  Card: { headerFontSize: 15 },
-};
+function componentsFor(p: Palette, dark: boolean) {
+  const green = dark ? "#238636" : "#1f883d";
+  const greenHover = dark ? "#29903b" : "#1c8139";
+  return {
+    Button: {
+      colorPrimary: green,
+      colorPrimaryHover: greenHover,
+      colorPrimaryActive: greenHover,
+      primaryShadow: "none",
+      defaultShadow: "none",
+      dangerShadow: "none",
+      defaultBg: p.canvasSubtle,
+      defaultHoverBg: dark ? "#262c36" : "#eff2f5",
+      defaultHoverColor: p.fg,
+      defaultHoverBorderColor: p.border,
+      fontWeight: 500,
+    },
+    Card: {
+      headerBg: p.canvasSubtle,
+      headerFontSize: 14,
+      headerHeight: 48,
+      paddingLG: 16,
+    },
+    Input: { activeShadow: `0 0 0 1px ${p.accent}` },
+    Tag: { defaultBg: p.accentSubtle, defaultColor: p.accent },
+  };
+}
 
 const modeListeners = new Set<() => void>();
 
@@ -94,30 +164,31 @@ export function useThemeMode() {
   return { mode, isDark: mode === "dark", setMode: setThemeMode };
 }
 
-function Background({ children }: { children: ReactNode }) {
-  const { token } = theme.useToken();
-  return (
-    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: token.colorBgLayout, color: token.colorText }}>
-      {children}
-    </div>
-  );
+export function usePalette(): Palette {
+  return useContext(ThemeModeContext) === "dark" ? DARK : LIGHT;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const mode = useSyncExternalStore(modeSubscribe, modeSnapshot, modeServerSnapshot);
   const dark = mode === "dark";
+  const palette = dark ? DARK : LIGHT;
 
   return (
     <ConfigProvider
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: dark ? DARK_TOKENS : LIGHT_TOKENS,
-        components: COMPONENTS,
+        token: tokensFor(palette, dark),
+        components: componentsFor(palette, dark),
       }}
     >
       <App>
         <ThemeModeContext.Provider value={mode}>
-          <Background>{children}</Background>
+          <div
+            data-theme={mode}
+            style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: palette.canvas, color: palette.fg }}
+          >
+            {children}
+          </div>
         </ThemeModeContext.Provider>
       </App>
     </ConfigProvider>

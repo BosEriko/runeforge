@@ -1,88 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightOutlined, CalendarOutlined, ClockCircleOutlined } from "@ant-design/icons";
-import { Card, Col, Flex, Progress, Row, Tag, theme, Typography } from "antd";
-import type { Challenge } from "@/lib/types";
-import { categoryStyle, DIFFICULTY, formatDate } from "./challenge-style";
+import { CalendarOutlined, ClockCircleOutlined, StopOutlined, SyncOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { Button, Card, Flex, Tag, Tooltip, Typography } from "antd";
+import type { Challenge, ChallengePhase } from "@/lib/types";
 import { AutoRefresh } from "./auto-refresh";
+import { categoryColor, difficultyColor, DIFFICULTY_LABEL, formatDate, PHASE_COLORS } from "./challenge-style";
+import { usePalette } from "./theme-provider";
 
-const { Title, Paragraph, Text } = Typography;
+const { Text, Paragraph } = Typography;
 
-export function DifficultyMeter({ difficulty }: { difficulty: Challenge["difficulty"] }) {
-  const style = DIFFICULTY[difficulty];
+export function CategoryDot({ category }: { category: string }) {
   return (
-    <Flex align="center" gap={8}>
-      <Progress steps={3} percent={(style.level / 3) * 100} showInfo={false} strokeColor={style.color} size={[14, 6]} />
-      <Text style={{ color: style.color, fontWeight: 600, fontSize: 13 }}>{style.label}</Text>
+    <Flex align="center" gap={6} component="span">
+      <span style={{ width: 12, height: 12, borderRadius: "50%", background: categoryColor(category), border: "1px solid #ffffff26" }} />
+      <span>{category}</span>
     </Flex>
   );
 }
 
-export function ChallengeCover({
-  challenge,
-  height = 140,
-  large = false,
-  fill = false,
-}: {
-  challenge: Challenge;
-  height?: number;
-  large?: boolean;
-  fill?: boolean;
-}) {
-  const style = categoryStyle(challenge.category);
+export function DifficultyLabel({ difficulty }: { difficulty: Challenge["difficulty"] }) {
+  const color = difficultyColor(difficulty, usePalette());
   return (
-    <div
+    <span
       style={{
-        position: "relative",
-        height: fill ? "100%" : height,
-        minHeight: height,
-        boxSizing: "border-box",
-        overflow: "hidden",
-        background: style.gradient,
-        color: "#fff",
+        display: "inline-block",
+        padding: "0 7px",
+        fontSize: 12,
+        fontWeight: 500,
+        lineHeight: "18px",
+        whiteSpace: "nowrap",
+        color,
+        border: `1px solid ${color}`,
+        borderRadius: "2em",
       }}
     >
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.25) 0, transparent 40%), radial-gradient(circle at 85% 80%, rgba(255,255,255,0.18) 0, transparent 45%), linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px)",
-          backgroundSize: "auto, auto, 24px 24px, 24px 24px",
-        }}
-      />
-      <span aria-hidden style={{ position: "absolute", right: large ? 24 : 12, bottom: large ? -24 : -16, fontSize: large ? 160 : 96, opacity: 0.22, lineHeight: 1 }}>
-        {style.icon}
-      </span>
-      <Flex vertical justify="space-between" style={{ position: "relative", height: "100%", padding: large ? 24 : 16, boxSizing: "border-box" }}>
-        <Flex gap={8} wrap>
-          <Tag variant="filled" style={{ background: "rgba(255,255,255,0.22)", color: "#fff", fontWeight: 600, margin: 0 }} icon={style.icon}>
-            {challenge.category}
-          </Tag>
-          <Tag variant="filled" style={{ background: "rgba(0,0,0,0.22)", color: "#fff", fontFamily: "var(--font-geist-mono)", margin: 0 }}>
-            {challenge.weekId}
-          </Tag>
-        </Flex>
-        <Flex gap={16} style={{ fontSize: 13, fontWeight: 500 }}>
-          <span>
-            <ClockCircleOutlined /> ~{challenge.estimatedHours}h
-          </span>
-          <span>
-            <CalendarOutlined /> {formatDate(challenge.publishedAt)}
-          </span>
-        </Flex>
-      </Flex>
-    </div>
+      {DIFFICULTY_LABEL[difficulty]}
+    </span>
   );
 }
 
-export function SkillTags({ skills, color }: { skills: string[]; color: string }) {
+export function Topics({ skills }: { skills: string[] }) {
   return (
     <Flex gap={6} wrap>
       {skills.map((skill) => (
-        <Tag key={skill} color={color} variant="outlined" style={{ margin: 0, borderRadius: 999 }}>
+        <Tag key={skill} variant="filled" style={{ margin: 0, borderRadius: "2em", padding: "0 10px", fontSize: 12, fontWeight: 500, lineHeight: "22px" }}>
           {skill}
         </Tag>
       ))}
@@ -90,71 +52,105 @@ export function SkillTags({ skills, color }: { skills: string[]; color: string }
   );
 }
 
-export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
-  const style = categoryStyle(challenge.category);
+export function MetaRow({ challenge }: { challenge: Challenge }) {
+  const palette = usePalette();
   return (
-    <Link href={`/challenges/${challenge.slug}`} style={{ display: "block" }}>
-      <Card hoverable styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
-        <Row>
-          <Col xs={24} md={10} style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ flex: 1 }}>
-              <ChallengeCover challenge={challenge} height={240} large fill />
-            </div>
-          </Col>
-          <Col xs={24} md={14}>
-            <Flex vertical gap={14} style={{ padding: 24, height: "100%", boxSizing: "border-box" }}>
-              <DifficultyMeter difficulty={challenge.difficulty} />
-              <Title level={2} style={{ margin: 0, letterSpacing: -0.5 }}>
-                {challenge.title}
-              </Title>
-              <Paragraph type="secondary" style={{ margin: 0, fontSize: 15 }}>
-                {challenge.summary}
-              </Paragraph>
-              <SkillTags skills={challenge.skills} color={style.color} />
-              <Text strong style={{ color: style.color, marginTop: "auto" }}>
-                Start the challenge <ArrowRightOutlined />
-              </Text>
-            </Flex>
-          </Col>
-        </Row>
-      </Card>
-    </Link>
+    <Flex gap={16} wrap align="center" style={{ fontSize: 12, color: palette.fgMuted }}>
+      <CategoryDot category={challenge.category} />
+      <span>
+        <ClockCircleOutlined /> ~{challenge.estimatedHours}h
+      </span>
+      <span>
+        <CalendarOutlined /> {formatDate(challenge.publishedAt)}
+      </span>
+      <span style={{ fontFamily: "var(--font-mono)" }}>{challenge.weekId}</span>
+    </Flex>
   );
 }
 
-export function ChallengeGrid({ challenges }: { challenges: Challenge[] }) {
+export function PhaseBar({ phases, height = 8 }: { phases: ChallengePhase[]; height?: number }) {
+  const palette = usePalette();
+  const total = phases.reduce((sum, phase) => sum + phase.hours, 0);
+  if (total === 0) return null;
   return (
-    <Row gutter={[16, 16]}>
-      {challenges.map((challenge) => {
-        const style = categoryStyle(challenge.category);
-        return (
-          <Col key={challenge.weekId} xs={24} sm={12} lg={8}>
-            <Link href={`/challenges/${challenge.slug}`} style={{ display: "block", height: "100%" }}>
-              <Card hoverable cover={<ChallengeCover challenge={challenge} />} style={{ height: "100%", overflow: "hidden" }}>
-                <Flex vertical gap={10}>
-                  <DifficultyMeter difficulty={challenge.difficulty} />
-                  <Title level={5} style={{ margin: 0 }}>
-                    {challenge.title}
-                  </Title>
-                  <Paragraph type="secondary" ellipsis={{ rows: 2 }} style={{ margin: 0 }}>
-                    {challenge.summary}
-                  </Paragraph>
-                  <SkillTags skills={challenge.skills.slice(0, 4)} color={style.color} />
-                </Flex>
-              </Card>
+    <div style={{ display: "flex", height, overflow: "hidden", borderRadius: 6, background: palette.neutralMuted, gap: 2 }}>
+      {phases.map((phase, index) => (
+        <Tooltip key={phase.name} title={`${phase.name} · ${phase.hours}h`}>
+          <span style={{ width: `${(phase.hours / total) * 100}%`, background: PHASE_COLORS[index % PHASE_COLORS.length] }} />
+        </Tooltip>
+      ))}
+    </div>
+  );
+}
+
+export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
+  const palette = usePalette();
+  return (
+    <Card
+      title={
+        <Flex align="center" gap={8}>
+          <ThunderboltOutlined style={{ color: palette.attention }} />
+          <span>This week&apos;s challenge</span>
+        </Flex>
+      }
+      extra={<Text style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: palette.fgMuted }}>{challenge.weekId}</Text>}
+    >
+      <Flex vertical gap={12}>
+        <Flex align="center" gap={8} wrap>
+          <Link href={`/challenges/${challenge.slug}`} className="gh-link" style={{ fontSize: 20, fontWeight: 600 }}>
+            {challenge.title}
+          </Link>
+          <DifficultyLabel difficulty={challenge.difficulty} />
+        </Flex>
+        <Paragraph style={{ margin: 0, color: palette.fgMuted, fontSize: 14 }}>{challenge.summary}</Paragraph>
+        <Topics skills={challenge.skills} />
+        <PhaseBar phases={challenge.phases} />
+        <Flex align="center" justify="space-between" gap={12} wrap>
+          <MetaRow challenge={challenge} />
+          <Link href={`/challenges/${challenge.slug}`}>
+            <Button type="primary">Start challenge</Button>
+          </Link>
+        </Flex>
+      </Flex>
+    </Card>
+  );
+}
+
+export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
+  const palette = usePalette();
+  return (
+    <div style={{ border: `1px solid ${palette.border}`, borderRadius: 6 }}>
+      {challenges.map((challenge) => (
+        <Flex key={challenge.weekId} className="box-row" vertical gap={8} style={{ padding: 16 }}>
+          <Flex align="center" gap={8} wrap>
+            <Link href={`/challenges/${challenge.slug}`} className="gh-link" style={{ fontSize: 16, fontWeight: 600 }}>
+              {challenge.title}
             </Link>
-          </Col>
-        );
-      })}
-    </Row>
+            <DifficultyLabel difficulty={challenge.difficulty} />
+          </Flex>
+          <Paragraph style={{ margin: 0, color: palette.fgMuted }} ellipsis={{ rows: 2 }}>
+            {challenge.summary}
+          </Paragraph>
+          <Topics skills={challenge.skills.slice(0, 5)} />
+          <MetaRow challenge={challenge} />
+        </Flex>
+      ))}
+    </div>
   );
 }
 
 export function PendingChallenge({ status }: { status: "running" | "failed" | "exhausted" | null }) {
-  const { token } = theme.useToken();
+  const palette = usePalette();
   const exhausted = status === "exhausted";
   const failed = status === "failed";
 
+  const tone = exhausted
+    ? { bg: palette.canvasSubtle, border: palette.border, fg: palette.fgMuted }
+    : failed
+      ? { bg: `${palette.attention}1a`, border: `${palette.attention}66`, fg: palette.attention }
+      : { bg: palette.accentSubtle, border: `${palette.accent}66`, fg: palette.accent };
+
+  const icon = exhausted ? <StopOutlined /> : <SyncOutlined spin={!failed} />;
   const title = exhausted
     ? "There's no challenge this week."
     : failed
@@ -167,25 +163,15 @@ export function PendingChallenge({ status }: { status: "running" | "failed" | "e
       : "We're researching what the job market wants right now. It usually takes a few minutes, and this page updates on its own.";
 
   return (
-    <Card
-      style={{
-        overflow: "hidden",
-        borderStyle: "dashed",
-        background: exhausted ? token.colorBgContainer : `linear-gradient(135deg, ${token.colorPrimaryBg} 0%, ${token.colorBgContainer} 70%)`,
-      }}
-    >
-      <Flex align="center" gap={20} wrap>
-        {!exhausted && (
-          <Progress type="circle" percent={failed ? 30 : 66} status={failed ? "exception" : "active"} size={72} showInfo={false} />
-        )}
-        <Flex vertical gap={4} style={{ flex: 1, minWidth: 220 }}>
-          <Title level={4} style={{ margin: 0 }}>
-            {title}
-          </Title>
-          <Text type="secondary">{body}</Text>
+    <div style={{ padding: "20px 16px", background: tone.bg, border: `1px solid ${tone.border}`, borderRadius: 6 }}>
+      <Flex gap={12} align="flex-start">
+        <span style={{ color: tone.fg, fontSize: 16, lineHeight: "22px" }}>{icon}</span>
+        <Flex vertical gap={2}>
+          <Text strong>{title}</Text>
+          <Text style={{ color: palette.fgMuted }}>{body}</Text>
         </Flex>
       </Flex>
       {!exhausted && <AutoRefresh />}
-    </Card>
+    </div>
   );
 }

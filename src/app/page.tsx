@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { after } from "next/server";
 import { Flex, Skeleton } from "antd";
-import { ChallengeGrid, FeaturedChallenge, PendingChallenge } from "@/components/challenge-cards";
+import { ChallengeList, FeaturedChallenge, PendingChallenge } from "@/components/challenge-cards";
 import { EmptyFeed, HomeHero, SectionLabel } from "@/components/home-hero";
 import { listChallenges } from "@/lib/data";
 import { generateWeeklyChallenge, getGenerationStatus, type GenerationStatus } from "@/lib/generate";
@@ -27,10 +27,9 @@ async function ChallengeFeed() {
   }
 
   return (
-    <Flex vertical gap={48}>
+    <Flex vertical gap={32}>
       {(current || canGenerate) && (
         <Flex vertical gap={12}>
-          <SectionLabel accent>This week</SectionLabel>
           {current ? <FeaturedChallenge challenge={current} /> : <PendingChallenge status={status} />}
         </Flex>
       )}
@@ -38,7 +37,7 @@ async function ChallengeFeed() {
       {previous.length > 0 && (
         <Flex vertical gap={12}>
           <SectionLabel>Previous challenges</SectionLabel>
-          <ChallengeGrid challenges={previous} />
+          <ChallengeList challenges={previous} />
         </Flex>
       )}
     </Flex>
@@ -47,7 +46,7 @@ async function ChallengeFeed() {
 
 export default function Home() {
   return (
-    <Flex vertical gap={40}>
+    <Flex vertical gap={24}>
       <HomeHero />
       <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
         <ChallengeFeed />

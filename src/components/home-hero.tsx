@@ -1,51 +1,34 @@
 "use client";
 
-import { Flex, theme, Typography } from "antd";
+import { Flex, Typography } from "antd";
+import { usePalette } from "./theme-provider";
 
-const { Title, Paragraph, Text } = Typography;
+const { Title, Text } = Typography;
 
 export function HomeHero() {
+  const palette = usePalette();
   return (
-    <Flex vertical gap={8} style={{ maxWidth: 680 }}>
-      <Title style={{ margin: 0, fontSize: "clamp(30px, 5vw, 44px)", letterSpacing: -1, lineHeight: 1.1 }}>
-        Weekend engineering challenges,{" "}
-        <span
-          style={{
-            background: "linear-gradient(90deg, #6d4aff 0%, #ec4899 55%, #f97316 100%)",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            color: "transparent",
-          }}
-        >
-          forged from the job market.
-        </span>
+    <Flex vertical gap={4} style={{ paddingBottom: 16, borderBottom: `1px solid ${palette.border}` }}>
+      <Title level={2} style={{ margin: 0, fontWeight: 600 }}>
+        Weekend engineering challenges
       </Title>
-      <Paragraph type="secondary" style={{ margin: 0, fontSize: 16 }}>
+      <Text style={{ color: palette.fgMuted, fontSize: 16 }}>
         One practical project every week, picked from what employers are asking for. Build it in a weekend, ship it to
         GitHub, and share it with the community.
-      </Paragraph>
+      </Text>
     </Flex>
   );
 }
 
-export function SectionLabel({ children, accent = false }: { children: string; accent?: boolean }) {
-  const { token } = theme.useToken();
+export function SectionLabel({ children }: { children: string }) {
   return (
-    <Text
-      style={{
-        fontFamily: "var(--font-geist-mono)",
-        fontSize: 12,
-        fontWeight: 600,
-        letterSpacing: 1.5,
-        textTransform: "uppercase",
-        color: accent ? token.colorPrimary : token.colorTextSecondary,
-      }}
-    >
+    <Title level={4} style={{ margin: 0, fontWeight: 600 }}>
       {children}
-    </Text>
+    </Title>
   );
 }
 
 export function EmptyFeed() {
-  return <Text type="secondary">No challenges published yet. Check back this weekend.</Text>;
+  const palette = usePalette();
+  return <Text style={{ color: palette.fgMuted }}>No challenges published yet. Check back this weekend.</Text>;
 }

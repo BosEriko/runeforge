@@ -1,15 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, Col, Flex, Row, Skeleton } from "antd";
-import {
-  ChallengeHero,
-  MarketSignals,
-  PhasePlan,
-  SkillFocusCard,
-  SourcesCard,
-  WhyNowCard,
-} from "@/components/challenge-detail";
+import { Col, Flex, Row, Skeleton } from "antd";
+import { AboutSidebar, BriefCard, ChallengeHeader, PhasePlan, WhyNowCard } from "@/components/challenge-detail";
 import { Markdown } from "@/components/markdown";
 import { Submissions } from "@/components/submissions";
 import { getChallengeBySlug, listSubmissions } from "@/lib/data";
@@ -24,54 +16,36 @@ async function ChallengeDetail({ params }: Pick<PageProps<"/challenges/[slug]">,
   const challenge = await getChallengeBySlug(slug);
   if (!challenge) notFound();
 
-  const hasPlan = challenge.phases.length > 0;
-  const hasFocus = challenge.skillFocus.length >= 3;
-
   return (
     <Flex vertical gap={24}>
-      <ChallengeHero challenge={challenge} />
-      <MarketSignals challenge={challenge} />
-      <WhyNowCard>
-        <Markdown>{challenge.marketRelevance}</Markdown>
-      </WhyNowCard>
-
-      {(hasPlan || hasFocus) && (
-        <Row gutter={[24, 24]}>
-          {hasPlan && (
-            <Col xs={24} lg={hasFocus ? 14 : 24}>
-              <PhasePlan challenge={challenge} />
-            </Col>
-          )}
-          {hasFocus && (
-            <Col xs={24} lg={hasPlan ? 10 : 24}>
-              <SkillFocusCard challenge={challenge} />
-            </Col>
-          )}
-        </Row>
-      )}
-
-      <Card styles={{ body: { padding: "28px 28px 12px" } }}>
-        <Markdown>{challenge.content}</Markdown>
-      </Card>
-
-      <SourcesCard challenge={challenge} />
-
-      <Suspense fallback={<Skeleton active />}>
-        <SubmissionList challengeId={challenge.weekId} />
-      </Suspense>
+      <ChallengeHeader challenge={challenge} />
+      <Row gutter={[24, 24]}>
+        <Col xs={{ span: 24, order: 2 }} lg={{ span: 17, order: 1 }}>
+          <Flex vertical gap={24}>
+            <BriefCard>
+              <Markdown>{challenge.content}</Markdown>
+            </BriefCard>
+            <WhyNowCard challenge={challenge}>
+              <Markdown>{challenge.marketRelevance}</Markdown>
+            </WhyNowCard>
+            <PhasePlan challenge={challenge} />
+            <Suspense fallback={<Skeleton active />}>
+              <SubmissionList challengeId={challenge.weekId} />
+            </Suspense>
+          </Flex>
+        </Col>
+        <Col xs={{ span: 24, order: 1 }} lg={{ span: 7, order: 2 }}>
+          <AboutSidebar challenge={challenge} />
+        </Col>
+      </Row>
     </Flex>
   );
 }
 
 export default function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
   return (
-    <Flex vertical gap={16}>
-      <Link href="/" style={{ fontSize: 14 }}>
-        ← All challenges
-      </Link>
-      <Suspense fallback={<Skeleton active paragraph={{ rows: 10 }} />}>
-        <ChallengeDetail params={params} />
-      </Suspense>
-    </Flex>
+    <Suspense fallback={<Skeleton active paragraph={{ rows: 10 }} />}>
+      <ChallengeDetail params={params} />
+    </Suspense>
   );
 }
