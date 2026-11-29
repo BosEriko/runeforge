@@ -11,6 +11,7 @@ const FONT_MONO = 'var(--font-mono)';
 
 export interface Palette {
   canvas: string;
+  surface: string;
   canvasSubtle: string;
   border: string;
   borderMuted: string;
@@ -28,6 +29,7 @@ export interface Palette {
 
 const VARS: Palette = {
   canvas: "var(--gh-canvas)",
+  surface: "var(--gh-surface)",
   canvasSubtle: "var(--gh-canvas-subtle)",
   border: "var(--gh-border)",
   borderMuted: "var(--gh-border-muted)",
@@ -44,37 +46,39 @@ const VARS: Palette = {
 };
 
 const LIGHT: Palette = {
-  canvas: "#ffffff",
-  canvasSubtle: "#f6f8fa",
-  border: "#d1d9e0",
-  borderMuted: "#d1d9e0b3",
-  fg: "#1f2328",
-  fgMuted: "#59636e",
-  accent: "#0969da",
-  accentSubtle: "#ddf4ff",
-  success: "#1a7f37",
-  attention: "#9a6700",
-  danger: "#d1242f",
-  done: "#8250df",
-  neutralMuted: "#818b981f",
-  contribution: ["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"],
+  canvas: "#f4f5fa",
+  surface: "#ffffff",
+  canvasSubtle: "#eef0f7",
+  border: "#e2e5ee",
+  borderMuted: "#eceef4",
+  fg: "#1b1e2b",
+  fgMuted: "#5c6378",
+  accent: "#6d4aff",
+  accentSubtle: "#efeaff",
+  success: "#0e9f6e",
+  attention: "#d97706",
+  danger: "#e11d48",
+  done: "#7c3aed",
+  neutralMuted: "#1b1e2b0f",
+  contribution: ["#eef0f7", "#d9cffd", "#b39dfb", "#8b6cf8", "#6d4aff"],
 };
 
 const DARK: Palette = {
-  canvas: "#0d1117",
-  canvasSubtle: "#151b23",
-  border: "#3d444d",
-  borderMuted: "#3d444db3",
-  fg: "#f0f6fc",
-  fgMuted: "#9198a1",
-  accent: "#4493f8",
-  accentSubtle: "#388bfd1a",
-  success: "#3fb950",
-  attention: "#d29922",
-  danger: "#f85149",
-  done: "#ab7df8",
-  neutralMuted: "#656c7633",
-  contribution: ["#151b23", "#033a16", "#196c2e", "#2ea043", "#56d364"],
+  canvas: "#0d0f15",
+  surface: "#161922",
+  canvasSubtle: "#1d212c",
+  border: "#2a2f3d",
+  borderMuted: "#222632",
+  fg: "#eef0f7",
+  fgMuted: "#9aa1b5",
+  accent: "#9b84ff",
+  accentSubtle: "#9b84ff21",
+  success: "#34d399",
+  attention: "#fbbf24",
+  danger: "#fb7185",
+  done: "#b69cff",
+  neutralMuted: "#ffffff14",
+  contribution: ["#1d212c", "#2e2557", "#45369a", "#6a55d6", "#9b84ff"],
 };
 
 function tokensFor(p: Palette, dark: boolean) {
@@ -90,8 +94,8 @@ function tokensFor(p: Palette, dark: boolean) {
     colorTextTertiary: p.fgMuted,
     colorBgBase: p.canvas,
     colorBgLayout: p.canvas,
-    colorBgContainer: p.canvas,
-    colorBgElevated: dark ? "#151b23" : "#ffffff",
+    colorBgContainer: p.surface,
+    colorBgElevated: p.surface,
     colorBorder: p.border,
     colorBorderSecondary: p.border,
     colorFillSecondary: p.canvasSubtle,
@@ -99,40 +103,31 @@ function tokensFor(p: Palette, dark: boolean) {
     fontFamily: FONT_SANS,
     fontFamilyCode: FONT_MONO,
     fontSize: 14,
-    borderRadius: 6,
-    borderRadiusLG: 6,
-    borderRadiusSM: 6,
-    controlHeight: 32,
-    boxShadow: dark ? "0 8px 24px #010409" : "0 8px 24px #424a531f",
-    boxShadowSecondary: dark ? "0 8px 24px #010409" : "0 8px 24px #424a531f",
+    borderRadius: 10,
+    borderRadiusLG: 16,
+    borderRadiusSM: 8,
+    controlHeight: 36,
+    boxShadow: dark ? "0 8px 24px rgba(0, 0, 0, 0.4)" : "0 8px 24px rgba(27, 30, 43, 0.1)",
+    boxShadowSecondary: dark ? "0 8px 24px rgba(0, 0, 0, 0.4)" : "0 8px 24px rgba(27, 30, 43, 0.1)",
     boxShadowTertiary: "none",
   };
 }
 
 function componentsFor(p: Palette, dark: boolean) {
-  const green = dark ? "#238636" : "#1f883d";
-  const greenHover = dark ? "#29903b" : "#1c8139";
   return {
     Button: {
-      colorPrimary: green,
-      colorPrimaryHover: greenHover,
-      colorPrimaryActive: greenHover,
       primaryShadow: "none",
       defaultShadow: "none",
       dangerShadow: "none",
-      defaultBg: p.canvasSubtle,
-      defaultHoverBg: dark ? "#262c36" : "#eff2f5",
-      defaultHoverColor: p.fg,
-      defaultHoverBorderColor: p.border,
+      defaultHoverBg: p.canvasSubtle,
       fontWeight: 500,
     },
     Card: {
-      headerBg: p.canvasSubtle,
-      headerFontSize: 14,
-      headerHeight: 48,
-      paddingLG: 16,
+      headerFontSize: 15,
+      paddingLG: 20,
     },
-    Input: { activeShadow: `0 0 0 1px ${p.accent}` },
+    Input: { activeShadow: `0 0 0 3px ${dark ? "#9b84ff33" : "#6d4aff26"}` },
+    Segmented: { itemSelectedBg: p.surface, trackBg: p.canvasSubtle },
     Tag: { defaultBg: p.accentSubtle, defaultColor: p.accent },
   };
 }

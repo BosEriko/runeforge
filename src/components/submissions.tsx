@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
-import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Popconfirm, Typography } from "antd";
+import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Modal, Popconfirm, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
 import { DetailSection } from "./challenge-detail";
+import { ColorCard } from "./color-card";
 import { formatDate } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 import { useRecentRepos, type RecentRepo } from "./use-recent-repos";
@@ -199,7 +200,26 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   );
 }
 
-export function Submissions({
+function CountBadge({ count }: { count: number }) {
+  const palette = usePalette();
+  return (
+    <span
+      style={{
+        padding: "0 8px",
+        fontSize: 12,
+        fontWeight: 600,
+        lineHeight: "20px",
+        borderRadius: "2em",
+        color: palette.accent,
+        background: palette.accentSubtle,
+      }}
+    >
+      {count}
+    </span>
+  );
+}
+
+export function SubmitCard({
   challengeId,
   repoNames,
   submissions,
@@ -213,7 +233,67 @@ export function Submissions({
   const submitted = useMemo(() => new Set(submissions.map((s) => s.repoFullName.toLowerCase())), [submissions]);
   const router = useRouter();
   const { message } = App.useApp();
+  const palette = usePalette();
+  const [open, setOpen] = useState(false);
 
+  function start() {
+    if (user) return setOpen(true);
+    signIn()
+      .then(() => setOpen(true))
+      .catch((err) => message.error(err.message));
+  }
+
+  return (
+    <ColorCard
+      color={palette.accent}
+      icon={<TeamOutlined />}
+      title={
+        <Flex align="center" gap={10} component="span">
+          <span>Community submissions</span>
+          <CountBadge count={submissions.length} />
+        </Flex>
+      }
+      padding={20}
+    >
+      <Flex vertical gap={14}>
+        <Text style={{ fontSize: 14, color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
+        <Button type="primary" block size="large" icon={<GithubOutlined />} loading={loading} onClick={start}>
+          {user ? "Submit repository" : "Sign in with GitHub to submit"}
+        </Button>
+        {submissions.length > 0 && (
+          <a href="#submissions" className="gh-link" style={{ fontSize: 13, textAlign: "center" }}>
+            See {submissions.length} {submissions.length === 1 ? "submission" : "submissions"}
+          </a>
+        )}
+      </Flex>
+      <Modal open={open && Boolean(user)} title="Submit your repository" footer={null} onCancel={() => setOpen(false)} destroyOnHidden>
+        {user && (
+          <div style={{ paddingTop: 8 }}>
+            <SubmissionForm
+              submitLabel="Submit repository"
+              recentRepos={recentRepos}
+              suggestedNames={repoNames}
+              submitted={submitted}
+              onCancel={() => setOpen(false)}
+              onSubmit={async (input) => {
+                const result = await createSubmission(await user.getIdToken(), challengeId, input);
+                if (result.ok) {
+                  setOpen(false);
+                  router.refresh();
+                  message.success("Repository submitted");
+                }
+                return result;
+              }}
+            />
+          </div>
+        )}
+      </Modal>
+    </ColorCard>
+  );
+}
+
+export function SubmissionsSection({ submissions }: { submissions: Submission[] }) {
+  const { user } = useAuth();
   const palette = usePalette();
 
   return (
@@ -224,49 +304,12 @@ export function Submissions({
         title={
           <Flex align="center" gap={10} component="span">
             <span>Community submissions</span>
-            <span
-              style={{
-                padding: "0 8px",
-                fontSize: 12,
-                fontWeight: 600,
-                lineHeight: "20px",
-                borderRadius: "2em",
-                color: palette.accent,
-                background: palette.accentSubtle,
-              }}
-            >
-              {submissions.length}
-            </span>
+            <CountBadge count={submissions.length} />
           </Flex>
         }
       >
-        <div style={{ padding: 20, marginBottom: 8, borderRadius: 10, background: palette.canvasSubtle }}>
-          {loading ? null : user ? (
-            <SubmissionForm
-              submitLabel="Submit repository"
-              recentRepos={recentRepos}
-              suggestedNames={repoNames}
-              submitted={submitted}
-              onSubmit={async (input) => {
-                const result = await createSubmission(await user.getIdToken(), challengeId, input);
-                if (result.ok) {
-                  router.refresh();
-                  message.success("Repository submitted");
-                }
-                return result;
-              }}
-            />
-          ) : (
-            <Flex align="center" justify="space-between" gap={12} wrap>
-              <Text style={{ fontSize: 15, color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
-              <Button type="primary" icon={<GithubOutlined />} onClick={() => signIn().catch((err) => message.error(err.message))}>
-                Sign in with GitHub to submit
-              </Button>
-            </Flex>
-          )}
-        </div>
         {submissions.length === 0 ? (
-          <div style={{ padding: "32px 0", textAlign: "center", fontSize: 15, color: palette.fgMuted }}>
+          <div style={{ padding: "16px 0", textAlign: "center", fontSize: 15, color: palette.fgMuted }}>
             No submissions yet. Be the first.
           </div>
         ) : (

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightOutlined } from "@ant-design/icons";
-import { Flex, Tag, Tooltip } from "antd";
+import { ArrowRightOutlined, ClockCircleOutlined } from "@ant-design/icons";
+import { Col, Flex, Row, Tag, Tooltip } from "antd";
 import type { Challenge, ChallengePhase } from "@/lib/types";
 import { challengePath, DAY_LABEL } from "@/lib/week";
 import { categoryColor, difficultyColor, DIFFICULTY_LABEL, formatDate, PHASE_COLORS } from "./challenge-style";
+import { ColorCard, tint } from "./color-card";
 import { usePalette } from "./theme-provider";
 
 export function CategoryDot({ category }: { category: string }) {
@@ -23,14 +24,14 @@ export function DifficultyLabel({ difficulty }: { difficulty: Challenge["difficu
     <span
       style={{
         display: "inline-block",
-        padding: "0 7px",
+        padding: "0 10px",
         fontSize: 12,
-        fontWeight: 500,
-        lineHeight: "18px",
+        fontWeight: 600,
+        lineHeight: "22px",
         whiteSpace: "nowrap",
         color,
-        border: `1px solid ${color}`,
-        borderRadius: "2em",
+        background: tint(color, 16),
+        borderRadius: 999,
       }}
     >
       {DIFFICULTY_LABEL[difficulty]}
@@ -65,39 +66,49 @@ export function PhaseBar({ phases, height = 8 }: { phases: ChallengePhase[]; hei
   );
 }
 
-export function DifficultyDot({ difficulty, size = 8 }: { difficulty: Challenge["difficulty"]; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      style={{ flex: "none", width: size, height: size, borderRadius: "50%", background: difficultyColor(difficulty, usePalette()) }}
-    />
-  );
-}
-
 export function FeaturedChallenge({ challenge }: { challenge: Challenge }) {
   const palette = usePalette();
+  const color = difficultyColor(challenge.difficulty, palette);
   return (
     <Link href={challengePath(challenge)} className="featured" style={{ display: "block", color: palette.fg, textDecoration: "none" }}>
-      <Flex vertical gap={12}>
-        <Flex align="center" gap={8} style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: palette.fgMuted }}>
-          <DifficultyDot difficulty={challenge.difficulty} />
-          <span>
-            Latest · {DAY_LABEL[challenge.day]}, {formatDate(challenge.publishedAt)}
+      <ColorCard color={color} band className="lift" padding="26px 28px">
+        <Flex vertical gap={14}>
+          <Flex align="center" gap={10} wrap>
+            <DifficultyLabel difficulty={challenge.difficulty} />
+            <span style={{ fontSize: 13, fontWeight: 500, color: palette.fgMuted }}>
+              Latest · {DAY_LABEL[challenge.day]}, {formatDate(challenge.publishedAt)}
+            </span>
+          </Flex>
+          <span className="featured-title" style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.5 }}>
+            {challenge.title}
           </span>
+          <span style={{ maxWidth: 720, fontSize: 16, lineHeight: 1.6, color: palette.fgMuted }}>{challenge.summary}</span>
+          <Topics skills={challenge.skills} />
+          <PhaseBar phases={challenge.phases} />
+          <Flex align="center" justify="space-between" gap={12} wrap>
+            <Flex align="center" gap={16} wrap style={{ fontSize: 13, color: palette.fgMuted }}>
+              <CategoryDot category={challenge.category} />
+              <span>
+                <ClockCircleOutlined /> ~{challenge.estimatedHours}h
+              </span>
+            </Flex>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 16px",
+                fontWeight: 600,
+                color: "#fff",
+                borderRadius: 10,
+                background: palette.accent,
+              }}
+            >
+              Start challenge <ArrowRightOutlined />
+            </span>
+          </Flex>
         </Flex>
-        <span className="featured-title" style={{ fontSize: 30, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.6 }}>
-          {challenge.title}
-        </span>
-        <span style={{ maxWidth: 640, fontSize: 16, lineHeight: 1.55, color: palette.fgMuted }}>{challenge.summary}</span>
-        <Flex align="center" gap={16} wrap style={{ marginTop: 4, fontSize: 13, color: palette.fgMuted }}>
-          <span>{DIFFICULTY_LABEL[challenge.difficulty]}</span>
-          <span>{challenge.category}</span>
-          <span>~{challenge.estimatedHours}h</span>
-          <span style={{ color: palette.accent, fontWeight: 500 }}>
-            Start challenge <ArrowRightOutlined />
-          </span>
-        </Flex>
-      </Flex>
+      </ColorCard>
     </Link>
   );
 }
@@ -108,46 +119,54 @@ function groupByWeek(challenges: Challenge[]) {
   return [...weeks.entries()];
 }
 
+function ChallengeTile({ challenge }: { challenge: Challenge }) {
+  const palette = usePalette();
+  const color = difficultyColor(challenge.difficulty, palette);
+  return (
+    <Link href={challengePath(challenge)} className="list-row" style={{ display: "block", height: "100%", color: palette.fg, textDecoration: "none" }}>
+      <ColorCard color={color} band className="lift" padding={18} style={{ height: "100%" }}>
+        <Flex vertical gap={10} style={{ height: "100%" }}>
+          <Flex align="center" justify="space-between" gap={8}>
+            <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color }}>
+              {DAY_LABEL[challenge.day]}
+            </span>
+            <DifficultyLabel difficulty={challenge.difficulty} />
+          </Flex>
+          <span className="list-title" style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.35 }}>
+            {challenge.title}
+          </span>
+          <span className="clamp-2" style={{ fontSize: 14, lineHeight: 1.55, color: palette.fgMuted }}>
+            {challenge.summary}
+          </span>
+          <Flex align="center" gap={12} wrap style={{ marginTop: "auto", paddingTop: 4, fontSize: 12, color: palette.fgMuted }}>
+            <CategoryDot category={challenge.category} />
+            <span>
+              <ClockCircleOutlined /> ~{challenge.estimatedHours}h
+            </span>
+          </Flex>
+        </Flex>
+      </ColorCard>
+    </Link>
+  );
+}
+
 export function ChallengeList({ challenges }: { challenges: Challenge[] }) {
   const palette = usePalette();
   return (
-    <Flex vertical gap={32}>
+    <Flex vertical gap={28}>
       {groupByWeek(challenges).map(([weekId, items]) => (
         <section key={weekId}>
-          <Flex
-            justify="space-between"
-            style={{ paddingBottom: 8, fontSize: 12, color: palette.fgMuted, borderBottom: `1px solid ${palette.border}` }}
-          >
-            <span>Week {Number(weekId.slice(6))}</span>
-            <span style={{ fontFamily: "var(--font-mono)" }}>{weekId}</span>
+          <Flex align="baseline" gap={10} style={{ marginBottom: 12 }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Week {Number(weekId.slice(6))}</span>
+            <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: palette.fgMuted }}>{weekId}</span>
           </Flex>
-          {items.map((challenge) => (
-            <Link
-              key={challenge.id}
-              href={challengePath(challenge)}
-              className="list-row"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                padding: "14px 0",
-                color: palette.fg,
-                textDecoration: "none",
-                borderBottom: `1px solid ${palette.borderMuted}`,
-              }}
-            >
-              <span style={{ width: 28, flex: "none", fontSize: 12, fontFamily: "var(--font-mono)", color: palette.fgMuted }}>
-                {DAY_LABEL[challenge.day]?.slice(0, 3)}
-              </span>
-              <DifficultyDot difficulty={challenge.difficulty} />
-              <span className="list-title" style={{ flex: 1, minWidth: 0, fontWeight: 500 }}>
-                {challenge.title}
-              </span>
-              <span className="list-meta" style={{ flex: "none", fontSize: 12, color: palette.fgMuted }}>
-                {challenge.category} · ~{challenge.estimatedHours}h
-              </span>
-            </Link>
-          ))}
+          <Row gutter={[16, 16]}>
+            {items.map((challenge) => (
+              <Col key={challenge.id} xs={24} sm={12} lg={8}>
+                <ChallengeTile challenge={challenge} />
+              </Col>
+            ))}
+          </Row>
         </section>
       ))}
     </Flex>

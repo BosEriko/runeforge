@@ -9,6 +9,7 @@ import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot 
 import { ChallengeList } from "./challenge-cards";
 import { difficultyColor, DIFFICULTY_LABEL } from "./challenge-style";
 import { SectionLabel } from "./home-hero";
+import { ColorCard, tint } from "./color-card";
 import { usePalette } from "./theme-provider";
 
 const { Text } = Typography;
@@ -52,20 +53,29 @@ function SlotCell({
         <Link
           href={challengePath(challenge)}
           className="cal-entry"
-          style={{ display: "flex", gap: 6, fontSize: 12, lineHeight: "16px", fontWeight: 500, color: palette.fg }}
+          style={{
+            display: "block",
+            padding: "5px 8px",
+            fontSize: 12,
+            lineHeight: "16px",
+            fontWeight: 500,
+            color: palette.fg,
+            borderLeft: `3px solid ${color}`,
+            borderRadius: 8,
+            background: tint(color, 14),
+          }}
         >
-          <span aria-hidden style={{ flex: "none", width: 6, height: 6, marginTop: 5, borderRadius: "50%", background: color }} />
           <span className="cal-title">{challenge.title}</span>
         </Link>
       </Tooltip>
     );
   }
 
-  const muted = { fontSize: 12, lineHeight: "16px", color: palette.fgMuted };
+  const muted = { fontSize: 12, lineHeight: "16px", padding: "5px 8px", borderRadius: 8, color: palette.fgMuted };
   if (future) {
     return (
       <Tooltip title={`Opens ${slot.date.slice(0, 10)} at 00:00 UTC`}>
-        <span style={{ ...muted, display: "block" }}>Upcoming</span>
+        <span style={{ ...muted, display: "block", border: `1px dashed ${tint(color, 60)}` }}>Upcoming</span>
       </Tooltip>
     );
   }
@@ -111,7 +121,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
         <Flex gap={12} wrap style={{ fontSize: 12, color: palette.fgMuted }}>
           {SLOT_DAYS.map((slot) => (
             <Flex key={slot.day} align="center" gap={6}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: difficultyColor(slot.difficulty, palette) }} />
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: difficultyColor(slot.difficulty, palette) }} />
               <span>
                 {slot.label.slice(0, 3)} · {DIFFICULTY_LABEL[slot.difficulty]}
               </span>
@@ -120,7 +130,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
         </Flex>
       </Flex>
 
-      <div style={{ borderTop: `1px solid ${palette.border}` }}>
+      <div>
         <div className="cal-grid" style={{ borderBottom: `1px solid ${palette.border}` }}>
           <span />
           {WEEKDAYS.map((day, index) => (
@@ -154,7 +164,8 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
                       minHeight: 88,
                       padding: 6,
                       minWidth: 0,
-                      opacity: inMonth ? 1 : 0.35,
+                      borderLeft: `1px solid ${palette.borderMuted}`,
+                      opacity: inMonth ? 1 : 0.4,
                     }}
                   >
                     <span
@@ -192,13 +203,13 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
 }
 
 export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[]; today: string }) {
+  const palette = usePalette();
   const [view, setView] = useState<"list" | "calendar">("list");
   return (
     <Flex vertical gap={12}>
       <Flex align="center" justify="space-between" gap={12} wrap>
         <SectionLabel>All challenges</SectionLabel>
         <Segmented
-          size="small"
           value={view}
           onChange={(value) => setView(value as "list" | "calendar")}
           options={[
@@ -210,7 +221,9 @@ export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[
       {view === "list" ? (
         <ChallengeList challenges={challenges} />
       ) : (
-        <ChallengeCalendar challenges={challenges} today={today} />
+        <ColorCard color={palette.accent} padding={20}>
+          <ChallengeCalendar challenges={challenges} today={today} />
+        </ColorCard>
       )}
     </Flex>
   );

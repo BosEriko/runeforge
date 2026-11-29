@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { connection } from "next/server";
 import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
@@ -73,10 +74,10 @@ export async function getChallengeBySlug(slug: string): Promise<Challenge | null
   return snapshot.empty ? null : serializeChallenge(snapshot.docs[0]);
 }
 
-export async function listSubmissions(challengeId: string): Promise<Submission[]> {
+export const listSubmissions = cache(async (challengeId: string): Promise<Submission[]> => {
   await connection();
   const snapshot = await adminDb().collection("submissions").where("challengeId", "==", challengeId).get();
   return snapshot.docs
     .map(serializeSubmission)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
+});

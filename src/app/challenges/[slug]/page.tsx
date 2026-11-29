@@ -10,14 +10,17 @@ import {
   RequirementsCard,
   WhyNowCard,
 } from "@/components/challenge-detail";
-import { Submissions } from "@/components/submissions";
+import { SubmissionsSection, SubmitCard } from "@/components/submissions";
 import { getChallenge, getChallengeBySlugLegacy } from "@/lib/catalog";
 import { listSubmissions } from "@/lib/data";
 import { challengePath, parseChallengePath } from "@/lib/week";
 
-async function SubmissionList({ challengeId, repoNames }: { challengeId: string; repoNames: string[] }) {
-  const submissions = await listSubmissions(challengeId);
-  return <Submissions challengeId={challengeId} repoNames={repoNames} submissions={submissions} />;
+async function SubmissionList({ challengeId }: { challengeId: string }) {
+  return <SubmissionsSection submissions={await listSubmissions(challengeId)} />;
+}
+
+async function SubmitPanel({ challengeId, repoNames }: { challengeId: string; repoNames: string[] }) {
+  return <SubmitCard challengeId={challengeId} repoNames={repoNames} submissions={await listSubmissions(challengeId)} />;
 }
 
 export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
@@ -28,23 +31,28 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   if (`/challenges/${segment}` !== challengePath(challenge)) permanentRedirect(challengePath(challenge));
 
   return (
-    <Flex vertical gap={40} style={{ maxWidth: 1120, margin: "0 auto", paddingTop: 16 }}>
+    <Flex vertical gap={24} style={{ paddingTop: 8 }}>
       <ChallengeHeader challenge={challenge} />
-      <Row gutter={[56, 40]}>
+      <Row gutter={[24, 24]}>
         <Col xs={{ span: 24, order: 2 }} lg={{ span: 16, order: 1 }}>
-          <Flex vertical gap={64}>
+          <Flex vertical gap={24}>
             <ChallengeCard challenge={challenge} />
             <RequirementsCard challenge={challenge} />
             <DeliverablesCard challenge={challenge} />
             <PhasePlan challenge={challenge} />
             <WhyNowCard challenge={challenge} />
             <Suspense fallback={<Skeleton active />}>
-              <SubmissionList challengeId={challenge.id} repoNames={challenge.repoNames} />
+              <SubmissionList challengeId={challenge.id} />
             </Suspense>
           </Flex>
         </Col>
         <Col xs={{ span: 24, order: 1 }} lg={{ span: 8, order: 2 }}>
-          <AboutSidebar challenge={challenge} />
+          <Flex vertical gap={20}>
+            <Suspense fallback={<Skeleton active paragraph={{ rows: 2 }} />}>
+              <SubmitPanel challengeId={challenge.id} repoNames={challenge.repoNames} />
+            </Suspense>
+            <AboutSidebar challenge={challenge} />
+          </Flex>
         </Col>
       </Row>
     </Flex>

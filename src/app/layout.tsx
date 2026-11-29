@@ -4,7 +4,7 @@ import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { AppFooter, AppHeader } from "@/components/app-header";
 import { AuthProvider } from "@/components/auth-provider";
 import { ThemeProvider } from "@/components/theme-provider";
-import { THEME_COOKIE, THEME_SCRIPT, type ThemeMode } from "@/lib/theme";
+import { CONTAINER_WIDTH, THEME_COOKIE, THEME_SCRIPT, type ThemeMode } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ThemeProvider initialMode={mode ?? "light"}>
             <AuthProvider>
               <AppHeader />
-              <main style={{ flex: 1, width: "100%", maxWidth: 1280, margin: "0 auto", padding: "24px 16px 48px", boxSizing: "border-box" }}>
+              <main style={{ flex: 1, width: "100%", maxWidth: CONTAINER_WIDTH, margin: "0 auto", padding: "24px 16px 48px", boxSizing: "border-box" }}>
                 {children}
               </main>
               <AppFooter />

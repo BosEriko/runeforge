@@ -1,9 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AimOutlined,
+  CheckOutlined,
+  CopyOutlined,
+  GithubOutlined,
+  InfoCircleOutlined,
+  ThunderboltOutlined,
   BookOutlined,
   BulbOutlined,
   CheckCircleOutlined,
@@ -19,41 +24,17 @@ import {
   RiseOutlined,
   TagOutlined,
 } from "@ant-design/icons";
-import { Col, Flex, Row, Tooltip, Typography } from "antd";
+import { Button, Col, Flex, Row, Tooltip, Typography } from "antd";
 import type { Challenge, Requirement } from "@/lib/types";
 import { CategoryDot, DifficultyLabel, PhaseBar, Topics } from "./challenge-cards";
 import { DAY_LABEL } from "@/lib/week";
-import { formatDate, hostname, PHASE_COLORS } from "./challenge-style";
+import { ColorCard, IconBadge } from "./color-card";
+import { difficultyColor, formatDate, hostname, PHASE_COLORS } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 
 const { Title, Text, Paragraph } = Typography;
 
 const PINK = "#db61a2";
-
-function tint(color: string, amount = 14) {
-  return `color-mix(in srgb, ${color} ${amount}%, transparent)`;
-}
-
-function IconBadge({ color, size = 28, children }: { color: string; size?: number; children: ReactNode }) {
-  return (
-    <span
-      style={{
-        flex: "none",
-        width: size,
-        height: size,
-        display: "inline-grid",
-        placeItems: "center",
-        fontSize: Math.round(size * 0.5),
-        fontWeight: 600,
-        color,
-        borderRadius: 8,
-        background: tint(color),
-      }}
-    >
-      {children}
-    </span>
-  );
-}
 
 export function DetailSection({
   icon,
@@ -68,49 +49,39 @@ export function DetailSection({
   extra?: ReactNode;
   children: ReactNode;
 }) {
-  const palette = usePalette();
   return (
-    <section>
-      <Flex align="center" justify="space-between" gap={12} wrap style={{ marginBottom: 20 }}>
-        <Flex align="center" gap={12}>
-          <IconBadge color={color} size={32}>
-            {icon}
-          </IconBadge>
-          <Title level={3} style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: -0.2 }}>
-            {title}
-          </Title>
-        </Flex>
-        {extra && <span style={{ fontSize: 13, color: palette.fgMuted }}>{extra}</span>}
-      </Flex>
+    <ColorCard icon={icon} color={color} title={title} extra={extra}>
       {children}
-    </section>
+    </ColorCard>
   );
 }
 
 export function ChallengeHeader({ challenge }: { challenge: Challenge }) {
   const palette = usePalette();
   return (
-    <Flex vertical gap={14} style={{ paddingBottom: 32, borderBottom: `1px solid ${palette.borderMuted}` }}>
-      <Flex align="center" gap={6} style={{ fontSize: 13, color: palette.fgMuted }}>
-        <BookOutlined />
-        <Link href="/" className="gh-link">
-          challenges
-        </Link>
-        <span>/</span>
-        <span style={{ fontFamily: "var(--font-mono)" }}>{challenge.weekId}</span>
-        <span>/</span>
-        <span>{DAY_LABEL[challenge.day]}</span>
+    <ColorCard color={difficultyColor(challenge.difficulty, palette)} band padding="28px 32px">
+      <Flex vertical gap={14}>
+        <Flex align="center" gap={6} style={{ fontSize: 13, color: palette.fgMuted }}>
+          <BookOutlined />
+          <Link href="/" className="gh-link">
+            challenges
+          </Link>
+          <span>/</span>
+          <span style={{ fontFamily: "var(--font-mono)" }}>{challenge.weekId}</span>
+          <span>/</span>
+          <span>{DAY_LABEL[challenge.day]}</span>
+        </Flex>
+        <Flex align="center" gap={12} wrap>
+          <Title level={1} style={{ margin: 0, fontSize: 34, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.6 }}>
+            {challenge.title}
+          </Title>
+          <DifficultyLabel difficulty={challenge.difficulty} />
+        </Flex>
+        <Paragraph style={{ margin: 0, maxWidth: 720, fontSize: 18, lineHeight: 1.6, color: palette.fgMuted }}>
+          {challenge.summary}
+        </Paragraph>
       </Flex>
-      <Flex align="center" gap={12} wrap>
-        <Title level={1} style={{ margin: 0, fontSize: 34, fontWeight: 600, lineHeight: 1.2, letterSpacing: -0.6 }}>
-          {challenge.title}
-        </Title>
-        <DifficultyLabel difficulty={challenge.difficulty} />
-      </Flex>
-      <Paragraph style={{ margin: 0, maxWidth: 720, fontSize: 18, lineHeight: 1.6, color: palette.fgMuted }}>
-        {challenge.summary}
-      </Paragraph>
-    </Flex>
+    </ColorCard>
   );
 }
 
@@ -304,7 +275,7 @@ export function PhasePlan({ challenge }: { challenge: Challenge }) {
                       color: "#fff",
                       borderRadius: "50%",
                       background: color,
-                      boxShadow: `0 0 0 4px ${palette.canvas}`,
+                      boxShadow: `0 0 0 4px ${palette.surface}`,
                     }}
                   >
                     {index + 1}
@@ -328,13 +299,33 @@ export function PhasePlan({ challenge }: { challenge: Challenge }) {
   );
 }
 
-function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
-  const palette = usePalette();
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
   return (
-    <Flex vertical gap={14} style={{ padding: "22px 0", borderTop: `1px solid ${palette.borderMuted}` }}>
-      <GroupLabel>{title}</GroupLabel>
-      {children}
-    </Flex>
+    <Tooltip title={copied ? "Copied" : "Copy"}>
+      <Button
+        type="text"
+        size="small"
+        icon={copied ? <CheckOutlined /> : <CopyOutlined />}
+        aria-label={`Copy ${text}`}
+        onClick={() =>
+          navigator.clipboard.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          })
+        }
+      />
+    </Tooltip>
+  );
+}
+
+function SidebarSection({ title, icon, color, children }: { title: string; icon: ReactNode; color: string; children: ReactNode }) {
+  return (
+    <ColorCard title={title} icon={icon} color={color} padding={20}>
+      <Flex vertical gap={14}>
+        {children}
+      </Flex>
+    </ColorCard>
   );
 }
 
@@ -379,8 +370,8 @@ function SkillLevel({ skill, level }: { skill: string; level: number }) {
 export function AboutSidebar({ challenge }: { challenge: Challenge }) {
   const palette = usePalette();
   return (
-    <Flex vertical className="detail-sidebar">
-      <SidebarSection title="About">
+    <Flex vertical gap={20}>
+      <SidebarSection title="About" icon={<InfoCircleOutlined />} color={palette.accent}>
         <Topics skills={challenge.skills} />
         <Flex vertical gap={8}>
           <SidebarItem icon={<TagOutlined />}>
@@ -395,7 +386,7 @@ export function AboutSidebar({ challenge }: { challenge: Challenge }) {
       </SidebarSection>
 
       {challenge.skillFocus.length > 0 && (
-        <SidebarSection title="Skill focus">
+        <SidebarSection title="Skill focus" icon={<ThunderboltOutlined />} color={palette.done}>
           <Flex vertical gap={8}>
             {challenge.skillFocus.map((s) => (
               <SkillLevel key={s.skill} skill={s.skill} level={s.level} />
@@ -412,23 +403,24 @@ export function AboutSidebar({ challenge }: { challenge: Challenge }) {
       )}
 
       {challenge.repoNames.length > 0 && (
-        <SidebarSection title="Suggested repo names">
+        <SidebarSection title="Suggested repo names" icon={<GithubOutlined />} color={palette.success}>
           <Flex vertical gap={8}>
             {challenge.repoNames.map((name) => (
-              <Flex key={name} align="center" justify="space-between" gap={8}>
-                <Text copyable={{ text: name }} style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+              <Flex key={name} align="center" gap={4}>
+                <Text ellipsis={{ tooltip: name }} style={{ flex: 1, minWidth: 0, fontFamily: "var(--font-mono)", fontSize: 13 }}>
                   {name}
                 </Text>
-                <Tooltip title="Open GitHub's new repository form with this name">
-                  <a
+                <CopyButton text={name} />
+                <Tooltip title="Create on GitHub">
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<PlusOutlined />}
+                    aria-label={`Create ${name} on GitHub`}
                     href={`https://github.com/new?${new URLSearchParams({ name, description: challenge.summary.slice(0, 300) }).toString()}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="gh-link"
-                    style={{ fontSize: 12, whiteSpace: "nowrap" }}
-                  >
-                    <PlusOutlined /> Create
-                  </a>
+                  />
                 </Tooltip>
               </Flex>
             ))}
@@ -436,7 +428,7 @@ export function AboutSidebar({ challenge }: { challenge: Challenge }) {
         </SidebarSection>
       )}
 
-      <SidebarSection title="Resources">
+      <SidebarSection title="Resources" icon={<LinkOutlined />} color={palette.attention}>
         <Flex vertical gap={8}>
           {challenge.sources.map((source) => (
             <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="gh-link">

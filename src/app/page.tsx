@@ -12,7 +12,7 @@ async function ChallengeFeed() {
   if (challenges.length === 0) return <EmptyFeed />;
 
   return (
-    <Flex vertical gap={56}>
+    <Flex vertical gap={36}>
       <FeaturedChallenge challenge={challenges[0]} />
       <ChallengeBrowser challenges={challenges} today={now.toISOString()} />
     </Flex>
@@ -21,7 +21,7 @@ async function ChallengeFeed() {
 
 export default function Home() {
   return (
-    <Flex vertical gap={40} style={{ maxWidth: 880, margin: "0 auto", paddingTop: 24 }}>
+    <Flex vertical gap={28} style={{ paddingTop: 8 }}>
       <HomeHero />
       <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
         <ChallengeFeed />
