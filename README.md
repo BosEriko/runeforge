@@ -26,10 +26,10 @@ Built with Next.js, TypeScript, Firebase Authentication (GitHub), Firestore, and
 
 If the service account variables are not set, the Admin SDK falls back to Application Default Credentials.
 
-7. Deploy the security rules:
+7. Security rules: the project is `runeforge-boseriko-com` (set in `.firebaserc` and the deploy workflow). Run `npx firebase-tools login:ci` and save the token as the `FIREBASE_LOGIN_TOKEN` GitHub secret. From then on, every push to `main` that changes `firestore.rules`, `firestore.indexes.json` or `firebase.json` deploys them. To deploy manually:
 
 ```bash
-firebase deploy --only firestore:rules --project <project-id>
+npx firebase-tools deploy --only firestore
 ```
 
 8. Run the app:
