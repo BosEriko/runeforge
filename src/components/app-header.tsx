@@ -12,15 +12,16 @@ export function AppHeader() {
   const { isDark, setMode } = useThemeMode();
 
   return (
-    <header style={{ background: palette.canvasSubtle, borderBottom: `1px solid ${palette.border}` }}>
+    <header>
       <Flex align="center" justify="space-between" style={{ maxWidth: 1280, height: 64, margin: "0 auto", padding: "0 16px" }}>
         <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, color: palette.fg, textDecoration: "none" }}>
-          <RuneMark size={32} />
-          <span style={{ fontWeight: 600, fontSize: 16 }}>Runeforge</span>
+          <RuneMark size={26} />
+          <span style={{ fontWeight: 600, fontSize: 15, letterSpacing: -0.2 }}>Runeforge</span>
         </Link>
         <Flex align="center" gap={8}>
           <Tooltip title={isDark ? "Light mode" : "Dark mode"}>
             <Button
+              type="text"
               aria-label="Toggle dark mode"
               icon={isDark ? <SunOutlined /> : <MoonOutlined />}
               onClick={() => setMode(isDark ? "light" : "dark")}
@@ -36,11 +37,8 @@ export function AppHeader() {
 export function AppFooter() {
   const palette = usePalette();
   return (
-    <footer style={{ borderTop: `1px solid ${palette.border}`, padding: "32px 16px", fontSize: 12, color: palette.fgMuted }}>
-      <Flex align="center" justify="center" gap={8} style={{ maxWidth: 1280, margin: "0 auto" }}>
-        <RuneMark size={20} />
-        <span>Runeforge · A new weekend challenge every week, picked from what the job market wants.</span>
-      </Flex>
+    <footer style={{ padding: "40px 16px", fontSize: 12, color: palette.fgMuted, textAlign: "center" }}>
+      Runeforge · Three challenges a week
     </footer>
   );
 }

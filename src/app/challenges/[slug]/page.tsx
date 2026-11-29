@@ -15,9 +15,9 @@ import { getChallenge, getChallengeBySlugLegacy } from "@/lib/catalog";
 import { listSubmissions } from "@/lib/data";
 import { challengePath, parseChallengePath } from "@/lib/week";
 
-async function SubmissionList({ challengeId, publishedAt }: { challengeId: string; publishedAt: string }) {
+async function SubmissionList({ challengeId, repoNames }: { challengeId: string; repoNames: string[] }) {
   const submissions = await listSubmissions(challengeId);
-  return <Submissions challengeId={challengeId} publishedAt={publishedAt} submissions={submissions} />;
+  return <Submissions challengeId={challengeId} repoNames={repoNames} submissions={submissions} />;
 }
 
 export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
@@ -28,22 +28,22 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   if (`/challenges/${segment}` !== challengePath(challenge)) permanentRedirect(challengePath(challenge));
 
   return (
-    <Flex vertical gap={24}>
+    <Flex vertical gap={40} style={{ maxWidth: 1120, margin: "0 auto", paddingTop: 16 }}>
       <ChallengeHeader challenge={challenge} />
-      <Row gutter={[24, 24]}>
-        <Col xs={{ span: 24, order: 2 }} lg={{ span: 17, order: 1 }}>
-          <Flex vertical gap={24}>
+      <Row gutter={[56, 40]}>
+        <Col xs={{ span: 24, order: 2 }} lg={{ span: 16, order: 1 }}>
+          <Flex vertical gap={64}>
             <ChallengeCard challenge={challenge} />
             <RequirementsCard challenge={challenge} />
             <DeliverablesCard challenge={challenge} />
             <PhasePlan challenge={challenge} />
             <WhyNowCard challenge={challenge} />
             <Suspense fallback={<Skeleton active />}>
-              <SubmissionList challengeId={challenge.id} publishedAt={challenge.publishedAt} />
+              <SubmissionList challengeId={challenge.id} repoNames={challenge.repoNames} />
             </Suspense>
           </Flex>
         </Col>
-        <Col xs={{ span: 24, order: 1 }} lg={{ span: 7, order: 2 }}>
+        <Col xs={{ span: 24, order: 1 }} lg={{ span: 8, order: 2 }}>
           <AboutSidebar challenge={challenge} />
         </Col>
       </Row>

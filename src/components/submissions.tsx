@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DeleteOutlined, EditOutlined, GithubOutlined, TeamOutlined } from "@ant-design/icons";
-import { Alert, App, AutoComplete, Avatar, Button, Card, Flex, Form, Input, Popconfirm, Typography } from "antd";
+import { Alert, App, AutoComplete, Avatar, Button, Flex, Form, Input, Popconfirm, Typography } from "antd";
 import { createSubmission, deleteSubmission, updateSubmission } from "@/app/actions";
 import type { ActionResult, Submission } from "@/lib/types";
 import { useAuth } from "./auth-provider";
+import { DetailSection } from "./challenge-detail";
 import { formatDate } from "./challenge-style";
 import { usePalette } from "./theme-provider";
 import { useRecentRepos, type RecentRepo } from "./use-recent-repos";
@@ -18,9 +19,10 @@ interface SubmissionInput {
   description: string;
 }
 
-function pickDefaultRepo(repos: RecentRepo[], since: string, submitted: Set<string>) {
+function pickDefaultRepo(repos: RecentRepo[], suggestedNames: string[], submitted: Set<string>) {
   const available = repos.filter((repo) => !submitted.has(repo.fullName.toLowerCase()));
-  return available.find((repo) => repo.createdAt >= since) ?? available[0] ?? null;
+  const suggested = new Set(suggestedNames.map((name) => name.toLowerCase()));
+  return available.find((repo) => suggested.has(repo.name.toLowerCase())) ?? available[0] ?? null;
 }
 
 function SubmissionForm({
@@ -29,7 +31,7 @@ function SubmissionForm({
   onSubmit,
   onCancel,
   recentRepos,
-  since,
+  suggestedNames,
   submitted,
 }: {
   initial?: SubmissionInput;
@@ -37,7 +39,7 @@ function SubmissionForm({
   onSubmit: (input: SubmissionInput) => Promise<ActionResult>;
   onCancel?: () => void;
   recentRepos?: RecentRepo[] | null;
-  since?: string;
+  suggestedNames?: string[];
   submitted?: Set<string>;
 }) {
   const [form] = Form.useForm<SubmissionInput>();
@@ -47,11 +49,11 @@ function SubmissionForm({
   const prefilled = useRef(false);
 
   useEffect(() => {
-    if (!recentRepos || !since || prefilled.current || form.getFieldValue("repoUrl")) return;
+    if (!recentRepos || !suggestedNames || prefilled.current || form.getFieldValue("repoUrl")) return;
     prefilled.current = true;
-    const repo = pickDefaultRepo(recentRepos, since, submitted ?? new Set());
+    const repo = pickDefaultRepo(recentRepos, suggestedNames, submitted ?? new Set());
     if (repo) form.setFieldsValue({ repoUrl: repo.url, description: form.getFieldValue("description") || repo.description });
-  }, [recentRepos, since, submitted, form]);
+  }, [recentRepos, suggestedNames, submitted, form]);
 
   function chooseRepo(url: string) {
     const repo = recentRepos?.find((r) => r.url === url);
@@ -87,7 +89,9 @@ function SubmissionForm({
                 <Flex justify="space-between" gap={12}>
                   <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{repo.fullName}</span>
                   <span style={{ fontSize: 12, color: palette.fgMuted, whiteSpace: "nowrap" }}>
-                    {taken ? "Already submitted" : `Created ${formatDate(repo.createdAt)}`}
+                    {taken
+                      ? "Already submitted"
+                      : `${suggestedNames?.some((name) => name.toLowerCase() === repo.name.toLowerCase()) ? "Suggested name · " : ""}Created ${formatDate(repo.createdAt)}`}
                   </span>
                 </Flex>
               ),
@@ -137,7 +141,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
 
   if (editing) {
     return (
-      <div className="box-row" style={{ padding: 16 }}>
+      <div className="box-row" style={{ padding: "16px 0" }}>
         <SubmissionForm
           initial={{ repoUrl: submission.repoUrl, description: submission.description }}
           submitLabel="Save"
@@ -156,7 +160,7 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
   }
 
   return (
-    <Flex className="box-row" gap={12} align="flex-start" style={{ padding: 16 }}>
+    <Flex className="box-row" gap={14} align="flex-start" style={{ padding: "18px 0" }}>
       <Avatar src={submission.photoURL ?? undefined} icon={<GithubOutlined />} size={40} />
       <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
         <Flex align="baseline" gap={8} wrap>
@@ -168,7 +172,10 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
           </Link>
         </Flex>
         {submission.description && (
-          <Paragraph style={{ margin: "4px 0 0", whiteSpace: "pre-line", color: palette.fgMuted }} ellipsis={{ rows: 4, expandable: "collapsible" }}>
+          <Paragraph
+            style={{ margin: "4px 0 0", fontSize: 15, lineHeight: 1.6, whiteSpace: "pre-line", color: palette.fgMuted }}
+            ellipsis={{ rows: 4, expandable: "collapsible" }}
+          >
             {submission.description}
           </Paragraph>
         )}
@@ -194,15 +201,15 @@ function SubmissionCard({ submission, isOwner }: { submission: Submission; isOwn
 
 export function Submissions({
   challengeId,
-  publishedAt,
+  repoNames,
   submissions,
 }: {
   challengeId: string;
-  publishedAt: string;
+  repoNames: string[];
   submissions: Submission[];
 }) {
   const { user, loading, signIn } = useAuth();
-  const recentRepos = useRecentRepos(user);
+  const recentRepos = useRecentRepos(user, repoNames);
   const submitted = useMemo(() => new Set(submissions.map((s) => s.repoFullName.toLowerCase())), [submissions]);
   const router = useRouter();
   const { message } = App.useApp();
@@ -211,33 +218,34 @@ export function Submissions({
 
   return (
     <section id="submissions" style={{ scrollMarginTop: 80 }}>
-      <Card
+      <DetailSection
+        icon={<TeamOutlined />}
+        color={palette.accent}
         title={
-          <Flex align="center" gap={8}>
-            <TeamOutlined />
+          <Flex align="center" gap={10} component="span">
             <span>Community submissions</span>
             <span
               style={{
-                padding: "0 6px",
+                padding: "0 8px",
                 fontSize: 12,
-                fontWeight: 500,
-                lineHeight: "18px",
+                fontWeight: 600,
+                lineHeight: "20px",
                 borderRadius: "2em",
-                background: palette.neutralMuted,
+                color: palette.accent,
+                background: palette.accentSubtle,
               }}
             >
               {submissions.length}
             </span>
           </Flex>
         }
-        styles={{ body: { padding: 0 } }}
       >
-        <div className="box-row" style={{ padding: 16 }}>
+        <div style={{ padding: 20, marginBottom: 8, borderRadius: 10, background: palette.canvasSubtle }}>
           {loading ? null : user ? (
             <SubmissionForm
               submitLabel="Submit repository"
               recentRepos={recentRepos}
-              since={publishedAt}
+              suggestedNames={repoNames}
               submitted={submitted}
               onSubmit={async (input) => {
                 const result = await createSubmission(await user.getIdToken(), challengeId, input);
@@ -250,7 +258,7 @@ export function Submissions({
             />
           ) : (
             <Flex align="center" justify="space-between" gap={12} wrap>
-              <Text style={{ color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
+              <Text style={{ fontSize: 15, color: palette.fgMuted }}>Built something for this challenge? Share your repository.</Text>
               <Button type="primary" icon={<GithubOutlined />} onClick={() => signIn().catch((err) => message.error(err.message))}>
                 Sign in with GitHub to submit
               </Button>
@@ -258,7 +266,7 @@ export function Submissions({
           )}
         </div>
         {submissions.length === 0 ? (
-          <div className="box-row" style={{ padding: "32px 16px", textAlign: "center", color: palette.fgMuted }}>
+          <div style={{ padding: "32px 0", textAlign: "center", fontSize: 15, color: palette.fgMuted }}>
             No submissions yet. Be the first.
           </div>
         ) : (
@@ -266,7 +274,7 @@ export function Submissions({
             <SubmissionCard key={submission.id} submission={submission} isOwner={user?.uid === submission.uid} />
           ))
         )}
-      </Card>
+      </DetailSection>
     </section>
   );
 }

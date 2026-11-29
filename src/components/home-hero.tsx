@@ -1,34 +1,30 @@
 "use client";
 
-import { Flex, Typography } from "antd";
+import { Typography } from "antd";
 import { usePalette } from "./theme-provider";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export function HomeHero() {
   const palette = usePalette();
   return (
-    <Flex vertical gap={4} style={{ paddingBottom: 16, borderBottom: `1px solid ${palette.border}` }}>
-      <Title level={2} style={{ margin: 0, fontWeight: 600 }}>
-        Engineering challenges, three times a week
-      </Title>
-      <Text style={{ color: palette.fgMuted, fontSize: 16 }}>
-        Three practical projects every week, picked from what employers are asking for: beginner on Monday,
-        intermediate on Wednesday and advanced on Friday. Build one, ship it to GitHub, and share it with the community.
-      </Text>
-    </Flex>
+    <Text style={{ display: "block", maxWidth: 560, color: palette.fgMuted, fontSize: 15 }}>
+      Practical projects picked from what employers are hiring for. Beginner on Monday, intermediate on Wednesday,
+      advanced on Friday.
+    </Text>
   );
 }
 
 export function SectionLabel({ children }: { children: string }) {
+  const palette = usePalette();
   return (
-    <Title level={4} style={{ margin: 0, fontWeight: 600 }}>
+    <Text style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: palette.fgMuted }}>
       {children}
-    </Title>
+    </Text>
   );
 }
 
 export function EmptyFeed() {
   const palette = usePalette();
-  return <Text style={{ color: palette.fgMuted }}>No challenges published yet. Check back on Monday.</Text>;
+  return <Text style={{ color: palette.fgMuted }}>No challenges yet. The first one arrives on Monday.</Text>;
 }

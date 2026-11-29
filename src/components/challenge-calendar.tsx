@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarOutlined, LeftOutlined, RightOutlined, UnorderedListOutlined } from "@ant-design/icons";
+import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
 import type { Challenge } from "@/lib/types";
 import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
@@ -52,35 +52,24 @@ function SlotCell({
         <Link
           href={challengePath(challenge)}
           className="cal-entry"
-          style={{
-            display: "block",
-            padding: "4px 6px",
-            fontSize: 12,
-            lineHeight: "16px",
-            fontWeight: 500,
-            color: palette.fg,
-            borderLeft: `3px solid ${color}`,
-            borderRadius: 4,
-            background: `color-mix(in srgb, ${color} 12%, transparent)`,
-          }}
+          style={{ display: "flex", gap: 6, fontSize: 12, lineHeight: "16px", fontWeight: 500, color: palette.fg }}
         >
+          <span aria-hidden style={{ flex: "none", width: 6, height: 6, marginTop: 5, borderRadius: "50%", background: color }} />
           <span className="cal-title">{challenge.title}</span>
         </Link>
       </Tooltip>
     );
   }
 
-  const muted = { fontSize: 12, lineHeight: "16px", padding: "4px 6px", borderRadius: 4, color: palette.fgMuted };
+  const muted = { fontSize: 12, lineHeight: "16px", color: palette.fgMuted };
   if (future) {
     return (
       <Tooltip title={`Opens ${slot.date.slice(0, 10)} at 00:00 UTC`}>
-        <span style={{ ...muted, display: "block", border: `1px dashed ${color}` }}>
-          Upcoming · {DIFFICULTY_LABEL[slot.difficulty]}
-        </span>
+        <span style={{ ...muted, display: "block" }}>Upcoming</span>
       </Tooltip>
     );
   }
-  return <span style={{ ...muted, display: "block" }}>No challenge</span>;
+  return <span style={{ ...muted, display: "block", opacity: 0.6 }}>—</span>;
 }
 
 function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; today: string }) {
@@ -101,6 +90,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
         <Flex align="center" gap={8}>
           <Button
             size="small"
+            type="text"
             icon={<LeftOutlined />}
             aria-label="Previous month"
             disabled={month <= earliest}
@@ -111,6 +101,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
           </Text>
           <Button
             size="small"
+            type="text"
             icon={<RightOutlined />}
             aria-label="Next month"
             disabled={month >= current}
@@ -120,7 +111,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
         <Flex gap={12} wrap style={{ fontSize: 12, color: palette.fgMuted }}>
           {SLOT_DAYS.map((slot) => (
             <Flex key={slot.day} align="center" gap={6}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: difficultyColor(slot.difficulty, palette) }} />
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: difficultyColor(slot.difficulty, palette) }} />
               <span>
                 {slot.label.slice(0, 3)} · {DIFFICULTY_LABEL[slot.difficulty]}
               </span>
@@ -129,14 +120,14 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
         </Flex>
       </Flex>
 
-      <div style={{ border: `1px solid ${palette.border}`, borderRadius: 6, overflow: "hidden" }}>
-        <div className="cal-grid" style={{ background: palette.canvasSubtle, borderBottom: `1px solid ${palette.border}` }}>
+      <div style={{ borderTop: `1px solid ${palette.border}` }}>
+        <div className="cal-grid" style={{ borderBottom: `1px solid ${palette.border}` }}>
           <span />
           {WEEKDAYS.map((day, index) => (
             <span
               key={day}
               className={SLOT_OFFSETS.has(index) ? undefined : "cal-off"}
-              style={{ padding: "6px 8px", fontSize: 12, fontWeight: 600, color: palette.fgMuted }}
+              style={{ padding: "8px 6px", fontSize: 11, fontWeight: 500, color: palette.fgMuted }}
             >
               {day}
             </span>
@@ -160,12 +151,10 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
                     key={key}
                     className={slot ? "cal-cell" : "cal-cell cal-off"}
                     style={{
-                      minHeight: 92,
+                      minHeight: 88,
                       padding: 6,
                       minWidth: 0,
-                      borderLeft: `1px solid ${palette.borderMuted}`,
-                      background: slot ? undefined : palette.canvasSubtle,
-                      opacity: inMonth ? 1 : 0.45,
+                      opacity: inMonth ? 1 : 0.35,
                     }}
                   >
                     <span
@@ -209,11 +198,12 @@ export function ChallengeBrowser({ challenges, today }: { challenges: Challenge[
       <Flex align="center" justify="space-between" gap={12} wrap>
         <SectionLabel>All challenges</SectionLabel>
         <Segmented
+          size="small"
           value={view}
           onChange={(value) => setView(value as "list" | "calendar")}
           options={[
-            { value: "list", label: "List", icon: <UnorderedListOutlined /> },
-            { value: "calendar", label: "Calendar", icon: <CalendarOutlined /> },
+            { value: "list", label: "List" },
+            { value: "calendar", label: "Calendar" },
           ]}
         />
       </Flex>

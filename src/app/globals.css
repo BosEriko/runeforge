@@ -78,8 +78,8 @@ body {
   grid-template-columns: 44px repeat(7, minmax(0, 1fr));
 }
 
-.cal-week + .cal-week {
-  border-top: 1px solid var(--gh-border-muted);
+.cal-week {
+  border-bottom: 1px solid var(--gh-border-muted);
 }
 
 .cal-title {
@@ -100,5 +100,24 @@ body {
 
   .cal-off {
     display: none;
+  }
+}
+
+.featured:hover .featured-title,
+.list-row:hover .list-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 559px) {
+  .list-meta {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  .detail-sidebar {
+    position: sticky;
+    top: 24px;
   }
 }
