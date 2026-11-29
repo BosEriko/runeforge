@@ -147,8 +147,12 @@ export function PendingChallenge({ status }: { status: "running" | "failed" | "e
   const tone = exhausted
     ? { bg: palette.canvasSubtle, border: palette.border, fg: palette.fgMuted }
     : failed
-      ? { bg: `${palette.attention}1a`, border: `${palette.attention}66`, fg: palette.attention }
-      : { bg: palette.accentSubtle, border: `${palette.accent}66`, fg: palette.accent };
+      ? {
+          bg: `color-mix(in srgb, ${palette.attention} 10%, transparent)`,
+          border: `color-mix(in srgb, ${palette.attention} 40%, transparent)`,
+          fg: palette.attention,
+        }
+      : { bg: palette.accentSubtle, border: `color-mix(in srgb, ${palette.accent} 40%, transparent)`, fg: palette.accent };
 
   const icon = exhausted ? <StopOutlined /> : <SyncOutlined spin={!failed} />;
   const title = exhausted

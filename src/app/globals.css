@@ -2,17 +2,49 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --md-border: #d1d9e0;
-  --md-subtle: #f6f8fa;
-  --md-muted: #59636e;
-  --md-code: #818b981f;
+  color-scheme: light;
+  --gh-canvas: #ffffff;
+  --gh-canvas-subtle: #f6f8fa;
+  --gh-border: #d1d9e0;
+  --gh-border-muted: #d1d9e0b3;
+  --gh-fg: #1f2328;
+  --gh-fg-muted: #59636e;
+  --gh-accent: #0969da;
+  --gh-accent-subtle: #ddf4ff;
+  --gh-success: #1a7f37;
+  --gh-attention: #9a6700;
+  --gh-danger: #d1242f;
+  --gh-done: #8250df;
+  --gh-neutral-muted: #818b981f;
+  --gh-contrib-0: #eff2f5;
+  --gh-contrib-1: #aceebb;
+  --gh-contrib-2: #4ac26b;
+  --gh-contrib-3: #2da44e;
+  --gh-contrib-4: #116329;
+  --gh-header: rgba(246, 248, 250, 0.92);
 }
 
-[data-theme="dark"] {
-  --md-border: #3d444d;
-  --md-subtle: #151b23;
-  --md-muted: #9198a1;
-  --md-code: #656c7633;
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --gh-canvas: #0d1117;
+  --gh-canvas-subtle: #151b23;
+  --gh-border: #3d444d;
+  --gh-border-muted: #3d444db3;
+  --gh-fg: #f0f6fc;
+  --gh-fg-muted: #9198a1;
+  --gh-accent: #4493f8;
+  --gh-accent-subtle: #388bfd1a;
+  --gh-success: #3fb950;
+  --gh-attention: #d29922;
+  --gh-danger: #f85149;
+  --gh-done: #ab7df8;
+  --gh-neutral-muted: #656c7633;
+  --gh-contrib-0: #151b23;
+  --gh-contrib-1: #033a16;
+  --gh-contrib-2: #196c2e;
+  --gh-contrib-3: #2ea043;
+  --gh-contrib-4: #56d364;
+  --gh-header: rgba(21, 27, 35, 0.92);
 }
 
 html,
@@ -23,6 +55,8 @@ body {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  background: var(--gh-canvas);
+  color: var(--gh-fg);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -52,13 +86,13 @@ body {
 .markdown h1 {
   font-size: 2em;
   padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--md-border);
+  border-bottom: 1px solid var(--gh-border);
 }
 
 .markdown h2 {
   font-size: 1.5em;
   padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--md-border);
+  border-bottom: 1px solid var(--gh-border);
 }
 
 .markdown h3 {
@@ -84,7 +118,7 @@ body {
 }
 
 .markdown a {
-  color: var(--ant-color-link);
+  color: var(--gh-accent);
   text-decoration: none;
 }
 
@@ -97,7 +131,7 @@ body {
   font-size: 85%;
   padding: 0.2em 0.4em;
   border-radius: 6px;
-  background: var(--md-code);
+  background: var(--gh-neutral-muted);
 }
 
 .markdown pre {
@@ -106,7 +140,7 @@ body {
   font-size: 85%;
   line-height: 1.45;
   border-radius: 6px;
-  background: var(--md-subtle);
+  background: var(--gh-canvas-subtle);
 }
 
 .markdown pre code {
@@ -117,8 +151,8 @@ body {
 
 .markdown blockquote {
   padding: 0 1em;
-  color: var(--md-muted);
-  border-left: 0.25em solid var(--md-border);
+  color: var(--gh-fg-muted);
+  border-left: 0.25em solid var(--gh-border);
 }
 
 .markdown table {
@@ -132,7 +166,7 @@ body {
 .markdown th,
 .markdown td {
   padding: 6px 13px;
-  border: 1px solid var(--md-border);
+  border: 1px solid var(--gh-border);
 }
 
 .markdown th {
@@ -140,22 +174,22 @@ body {
 }
 
 .markdown tr:nth-child(2n) {
-  background: var(--md-subtle);
+  background: var(--gh-canvas-subtle);
 }
 
 .markdown hr {
   height: 0.25em;
   margin: 24px 0;
   border: 0;
-  background: var(--md-border);
+  background: var(--gh-border);
 }
 
 .box-row + .box-row {
-  border-top: 1px solid var(--md-border);
+  border-top: 1px solid var(--gh-border);
 }
 
 .gh-link {
-  color: var(--ant-color-link);
+  color: var(--gh-accent);
   text-decoration: none;
 }
 

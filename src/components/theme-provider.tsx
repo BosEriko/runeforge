@@ -1,11 +1,10 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { App, ConfigProvider, theme } from "antd";
+import { THEME_COOKIE, type ThemeMode } from "@/lib/theme";
 
-const MODE_KEY = "theme-mode";
-
-export type ThemeMode = "light" | "dark";
+const MODE_KEY = THEME_COOKIE;
 
 const FONT_SANS = 'var(--font-sans)';
 const FONT_MONO = 'var(--font-mono)';
@@ -26,6 +25,23 @@ export interface Palette {
   neutralMuted: string;
   contribution: [string, string, string, string, string];
 }
+
+const VARS: Palette = {
+  canvas: "var(--gh-canvas)",
+  canvasSubtle: "var(--gh-canvas-subtle)",
+  border: "var(--gh-border)",
+  borderMuted: "var(--gh-border-muted)",
+  fg: "var(--gh-fg)",
+  fgMuted: "var(--gh-fg-muted)",
+  accent: "var(--gh-accent)",
+  accentSubtle: "var(--gh-accent-subtle)",
+  success: "var(--gh-success)",
+  attention: "var(--gh-attention)",
+  danger: "var(--gh-danger)",
+  done: "var(--gh-done)",
+  neutralMuted: "var(--gh-neutral-muted)",
+  contribution: ["var(--gh-contrib-0)", "var(--gh-contrib-1)", "var(--gh-contrib-2)", "var(--gh-contrib-3)", "var(--gh-contrib-4)"],
+};
 
 const LIGHT: Palette = {
   canvas: "#ffffff",
@@ -123,37 +139,28 @@ function componentsFor(p: Palette, dark: boolean) {
 
 const modeListeners = new Set<() => void>();
 
+function readCookieMode(): ThemeMode | null {
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${MODE_KEY}=(light|dark)`));
+  return match ? (match[1] as ThemeMode) : null;
+}
+
 function modeSubscribe(callback: () => void) {
   modeListeners.add(callback);
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === MODE_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
   media.addEventListener("change", callback);
   return () => {
     modeListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
     media.removeEventListener("change", callback);
   };
 }
 
 function modeSnapshot(): ThemeMode {
-  try {
-    const value = window.localStorage.getItem(MODE_KEY);
-    if (value === "dark" || value === "light") return value;
-  } catch {}
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function modeServerSnapshot(): ThemeMode {
-  return "light";
+  return readCookieMode() ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 }
 
 export function setThemeMode(mode: ThemeMode) {
-  try {
-    window.localStorage.setItem(MODE_KEY, mode);
-  } catch {}
+  document.cookie = `${MODE_KEY}=${mode}; path=/; max-age=31536000; samesite=lax`;
+  document.documentElement.dataset.theme = mode;
   modeListeners.forEach((listener) => listener());
 }
 
@@ -165,13 +172,19 @@ export function useThemeMode() {
 }
 
 export function usePalette(): Palette {
-  return useContext(ThemeModeContext) === "dark" ? DARK : LIGHT;
+  return VARS;
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const mode = useSyncExternalStore(modeSubscribe, modeSnapshot, modeServerSnapshot);
+
+export function ThemeProvider({ initialMode, children }: { initialMode: ThemeMode; children: ReactNode }) {
+  const mode = useSyncExternalStore(modeSubscribe, modeSnapshot, () => initialMode);
   const dark = mode === "dark";
   const palette = dark ? DARK : LIGHT;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = mode;
+    if (!readCookieMode()) document.cookie = `${MODE_KEY}=${mode}; path=/; max-age=31536000; samesite=lax`;
+  }, [mode]);
 
   return (
     <ConfigProvider
@@ -183,10 +196,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     >
       <App>
         <ThemeModeContext.Provider value={mode}>
-          <div
-            data-theme={mode}
-            style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: palette.canvas, color: palette.fg }}
-          >
+          <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", background: VARS.canvas, color: VARS.fg }}>
             {children}
           </div>
         </ThemeModeContext.Provider>
