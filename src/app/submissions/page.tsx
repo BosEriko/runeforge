@@ -5,8 +5,13 @@ import { ForgedPage } from "@/components/community-pages";
 import { getChallenges } from "@/lib/catalog";
 import { listRecentSubmissions } from "@/lib/data";
 import { participantsByChallenge, toFeed, weeklyStats } from "@/lib/social";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Recently forged", description: "The latest projects shared on Runeforge." };
+export const metadata: Metadata = pageMetadata({
+  title: "Recent submissions",
+  description: "See what the Runeforge community is building for each challenge, and share your own project.",
+  path: "/submissions",
+});
 
 async function Feed() {
   const now = new Date();

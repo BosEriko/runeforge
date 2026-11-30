@@ -16,6 +16,7 @@ import { SubmissionsSection, SubmitCard } from "@/components/submissions";
 import type { Challenge } from "@/lib/types";
 import { getChallenge, getChallengeBySlugLegacy } from "@/lib/catalog";
 import { listComments, listSubmissions } from "@/lib/data";
+import { pageMetadata } from "@/lib/seo";
 import { challengePath, parseChallengePath } from "@/lib/week";
 
 async function SubmitPanel({ challenge }: { challenge: Challenge }) {
@@ -40,7 +41,13 @@ export async function generateMetadata({ params }: PageProps<"/challenges/[slug]
   const parsed = parseChallengePath(segment);
   const challenge = parsed ? await getChallenge(parsed.id) : await getChallengeBySlugLegacy(segment);
   if (!challenge) return {};
-  return { title: challenge.title, description: challenge.summary };
+  return pageMetadata({
+    title: challenge.title,
+    description: challenge.summary,
+    path: challengePath(challenge),
+    type: "article",
+    extra: { publishedTime: challenge.publishedAt, section: challenge.category, tags: challenge.skills },
+  });
 }
 
 export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {

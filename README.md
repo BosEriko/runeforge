@@ -46,6 +46,7 @@ Challenges are written by the [Runeforge API](https://runeforge-api.boseriko.cha
 
 1. **Firestore** is the permanent copy. When the homepage is opened and the newest opened slot isn't in Firestore yet, the site fetches `GET /api/challenges` from the Runeforge API and saves every challenge it doesn't have. Stored challenges are never updated or deleted, even after the API drops them. The fetch happens at most once a minute per server instance.
 2. **Next.js** caches the Firestore reads with `unstable_cache` and the `challenges` tag (`src/lib/catalog.ts`). The homepage list is cached per slot, so it refreshes on its own when the next slot opens; challenge pages are cached by ID. A list missing the newest slot isn't cached, so it is retried on the next visit. `POST /api/challenges` clears the tag after publishing.
+3. **`GET /ping`** replies `pong` and, after responding, fetches the Runeforge API and stores any new challenges, then clears the tag if something was added. Point an uptime monitor or cron at it to pull challenges in even when nobody visits. The fetch runs at most once a minute per server instance.
 
 ## Manual publishing API
 

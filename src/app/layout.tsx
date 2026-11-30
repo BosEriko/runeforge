@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { AppFooter, AppHeader } from "@/components/app-header";
 import { AuthProvider } from "@/components/auth-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { VocabularyProvider } from "@/components/vocabulary-provider";
+import { pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import { VOCABULARY_COOKIE } from "@/lib/terms";
 import { CONTAINER_WIDTH, THEME_COOKIE, THEME_SCRIPT, type ThemeMode } from "@/lib/theme";
 import "./globals.css";
@@ -13,8 +14,17 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://runeforge.boseriko.com",
   ),
-  title: { default: "Runeforge — Weekly engineering challenges", template: "%s · Runeforge" },
-  description: "Weekend-sized software engineering challenges based on current job market demand.",
+  title: { default: `${SITE_NAME}: engineering challenges, three times a week`, template: `%s · ${SITE_NAME}` },
+  applicationName: SITE_NAME,
+  keywords: ["software engineering", "coding challenges", "portfolio projects", "developer community", "GitHub"],
+  ...pageMetadata({ description: SITE_DESCRIPTION, path: "/" }),
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f5fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0f15" },
+  ],
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

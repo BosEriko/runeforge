@@ -6,14 +6,22 @@ import { AchievementsCard } from "@/components/social";
 import { getChallenges } from "@/lib/catalog";
 import { countFollows, getUserByUsername, listUserSubmissions } from "@/lib/data";
 import { achievements } from "@/lib/social";
+import { pageMetadata } from "@/lib/seo";
 import { getGitHubContributions, getGitHubProfile } from "@/lib/github";
 
 export async function generateMetadata({ params }: PageProps<"/users/[username]">): Promise<Metadata> {
   const { username } = await params;
   const decoded = decodeURIComponent(username);
   const user = await getUserByUsername(decoded);
-  const name = user?.displayName ?? user?.githubUsername ?? decoded;
-  return { title: `${name} (@${user?.githubUsername ?? decoded})`, description: `${name}'s projects on Runeforge.` };
+  if (!user) return {};
+  const name = user.displayName ?? user.githubUsername;
+  return pageMetadata({
+    title: `${name} (@${user.githubUsername})`,
+    description: `See the projects ${name} has built for Runeforge challenges, plus their streaks, badges and GitHub activity.`,
+    path: `/users/${user.githubUsername}`,
+    type: "profile",
+    extra: { username: user.githubUsername },
+  });
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/users/[username]">) {
