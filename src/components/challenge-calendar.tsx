@@ -2,16 +2,20 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
-import { Button, Flex, Segmented, Tooltip, Typography } from "antd";
+import { Button, Empty, Flex, Segmented, Tooltip, Typography } from "antd";
 import type { Challenge, Participants } from "@/lib/types";
 import { challengePath, isoWeekId, mondayOf, SLOT_DAYS, slotsForWeek, type Slot } from "@/lib/week";
+import { useAuth } from "./auth-provider";
 import { ChallengeList } from "./challenge-cards";
+import { ChallengeFilterBar, clearFilters, isFiltering, matchesFilters, updateSearchParams, useChallengeFilters } from "./challenge-filters";
 import { difficultyColor } from "./challenge-style";
 import { useTerms } from "./vocabulary-provider";
 import { SectionLabel } from "./home-hero";
 import { ColorCard, tint } from "./color-card";
 import { usePalette } from "./theme-provider";
+import { useSubmittedChallenges } from "./use-submitted-challenges";
 
 const { Text } = Typography;
 
@@ -40,10 +44,12 @@ function SlotCell({
   slot,
   challenge,
   future,
+  dimmed,
 }: {
   slot: Slot;
   challenge?: Challenge;
   future: boolean;
+  dimmed: boolean;
 }) {
   const palette = usePalette();
   const color = difficultyColor(slot.difficulty, palette);
@@ -64,6 +70,8 @@ function SlotCell({
             borderLeft: `3px solid ${color}`,
             borderRadius: 8,
             background: tint(color, 14),
+            opacity: dimmed ? 0.25 : 1,
+            transition: "opacity 0.2s",
           }}
         >
           <span className="cal-title">{challenge.title}</span>
@@ -91,7 +99,7 @@ function localDateKey() {
   return new Date().toLocaleDateString("en-CA");
 }
 
-function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; today: string }) {
+function ChallengeCalendar({ challenges, today, matches }: { challenges: Challenge[]; today: string; matches: Set<string> | null }) {
   const palette = usePalette();
   const terms = useTerms();
   const now = useMemo(() => new Date(today), [today]);
@@ -199,6 +207,7 @@ function ChallengeCalendar({ challenges, today }: { challenges: Challenge[]; tod
                         slot={slot}
                         challenge={byId.get(slot.id)}
                         future={slot.date > today}
+                        dimmed={matches !== null && !matches.has(slot.id)}
                       />
                     )}
                   </div>
@@ -222,25 +231,50 @@ export function ChallengeBrowser({
   participants: Record<string, Participants>;
 }) {
   const palette = usePalette();
-  const [view, setView] = useState<"list" | "calendar">("list");
+  const { user } = useAuth();
+  const submitted = useSubmittedChallenges();
+  const urlFilters = useChallengeFilters();
+  const filters = useMemo(() => (user ? urlFilters : { ...urlFilters, status: "all" as const }), [urlFilters, user]);
+  const view = useSearchParams().get("view") === "calendar" ? "calendar" : "list";
+  const filtering = isFiltering(filters);
+  const filtered = useMemo(
+    () => (filtering ? challenges.filter((challenge) => matchesFilters(challenge, filters, submitted)) : challenges),
+    [challenges, filters, filtering, submitted],
+  );
+  const matches = useMemo(() => (filtering ? new Set(filtered.map((c) => c.id)) : null), [filtered, filtering]);
+
   return (
     <Flex vertical gap={12}>
       <Flex align="center" justify="space-between" gap={12} wrap>
-        <SectionLabel>All challenges</SectionLabel>
+        <Flex align="baseline" gap={10}>
+          <SectionLabel>All challenges</SectionLabel>
+          {filtering && (
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              {filtered.length} of {challenges.length}
+            </Text>
+          )}
+        </Flex>
         <Segmented
           value={view}
-          onChange={(value) => setView(value as "list" | "calendar")}
+          onChange={(value) => updateSearchParams({ view: value === "calendar" ? "calendar" : null })}
           options={[
             { value: "list", label: "List" },
             { value: "calendar", label: "Calendar" },
           ]}
         />
       </Flex>
+      <ChallengeFilterBar challenges={challenges} filters={filters} signedIn={Boolean(user)} />
       {view === "list" ? (
-        <ChallengeList challenges={challenges} participants={participants} />
+        filtered.length > 0 ? (
+          <ChallengeList challenges={filtered} participants={participants} />
+        ) : (
+          <Empty description="No challenges match these filters" style={{ padding: "32px 0" }}>
+            <Button onClick={clearFilters}>Clear filters</Button>
+          </Empty>
+        )
       ) : (
         <ColorCard color={palette.accent} padding={20}>
-          <ChallengeCalendar challenges={challenges} today={today} />
+          <ChallengeCalendar challenges={challenges} today={today} matches={matches} />
         </ColorCard>
       )}
     </Flex>
